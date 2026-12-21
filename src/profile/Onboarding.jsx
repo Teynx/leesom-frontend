@@ -91,7 +91,7 @@ export default function Onboarding({ signup, returning, login }) {
   const [modal, setModal] = useState(null)
   const content = useRef(null)
   const question = questions[page - 1]
-  const title = question?.title ?? (page ? '취업 준비도' : '내 취업 준비도는 몇 점일까?')
+  const title = question?.title ?? (page ? '취업 준비도' : '취업 시장에서 나는 상위 몇 %일까?')
   useEffect(() => {
     document.title = title + ' · 내잎핏'
     content.current.focus({ preventScroll: true })
