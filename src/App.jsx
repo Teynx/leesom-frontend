@@ -3,9 +3,13 @@ import {
   Bell, Building2, ChartNoAxesColumn, ChartPie, ChartSpline, Check, ChevronDown,
   ChevronRight, CircleHelp, Files, Menu, Route, Settings, Sprout, UserRound, X,
 } from 'lucide-react'
+import Profile from './profile/Profile'
+import { completion, identity, isProfile } from './profile/model'
+import { sample } from './profile/sample'
 import Companies from './companies/Companies'
 import { catalog, favorites } from './companies/catalog'
 import { readDemo, saveDemo } from './lib/demo'
+import { generate, material } from './documents/generate'
 import Documents from './documents/Documents'
 import Diagnosis from './diagnosis/Diagnosis'
 import './shared/fit.css'
@@ -17,6 +21,7 @@ import { finishDemo, readProgress, statusFor, writeProgress } from './track/prog
 import { readPlan, savePlan } from './simulation/storage'
 
 const pages = {
+  '/profile': '내 프로필',
   '/companies': '기업 탐색',
   '/documents': '지원 서류',
   '/diagnosis': 'AI 취업 진단',
@@ -48,6 +53,7 @@ const groups = [
 
 function Sidebar({ open, close, notify, path, navigate, track, status }) {
   const help = {
+    '/profile': '가상 프로필을 입력하거나 예시를 불러온 뒤 AI 취업 진단을 시작하세요.',
     '/companies': '기업명을 눌러 공고를 확인하고, 하트로 고른 기업의 공통 요구 역량을 비교하세요.',
     '/documents': '기업과 공고를 고른 뒤 서류를 생성하고, 수정한 서류를 인쇄하거나 PDF로 저장하세요.',
     '/diagnosis': '역량 막대를 선택하면 점수에 반영된 경험을 확인할 수 있어요.',
@@ -96,7 +102,7 @@ function Sidebar({ open, close, notify, path, navigate, track, status }) {
   </>
 }
 
-function Header({ openSidebar, title, startDemo }) {
+function Header({ person, openSidebar, title, startDemo }) {
   const [popup, setPopup] = useState(null)
   const [unread, setUnread] = useState(true)
   const toggle = name => setPopup(value => value === name ? null : name)
@@ -124,12 +130,12 @@ function Header({ openSidebar, title, startDemo }) {
         <button aria-label="알림" aria-expanded={popup === 'alerts'} className={unread ? 'bell unread' : 'bell'}
           onClick={() => { toggle('alerts'); setUnread(false) }}><Bell size={21} /></button>
         <button className="profile" aria-expanded={popup === 'user'} onClick={() => toggle('user')}>
-          <img src="/avatar.svg" alt="" width="34" height="34" />김민지<ChevronDown size={16} />
+          <img src="/avatar.svg" alt="" width="34" height="34" />{person.name}<ChevronDown size={16} />
         </button>
         {popup && (popup !== 'demo' || startDemo) && <div className="popup">
           {popup === 'demo' ? <button className="text-action" onClick={() => { setPopup(null); startDemo() }}>6개월 후로 이동<ChevronRight size={16} /></button>
             : popup === 'alerts' ? <><strong>알림</strong><p>6개월 성장 리포트가 완성됐어요.</p><p>새로운 기업 9곳이 추천되었어요.</p></>
-            : <><strong>김민지</strong><p>한국미래대학교 경영학과</p><p>마케팅 / 브랜드 기획</p></>}
+            : <><strong>{person.name}</strong><p>{person.school} {person.major}</p><p>{person.job}</p></>}
         </div>}
       </div>
     </div>
@@ -139,6 +145,28 @@ function Header({ openSidebar, title, startDemo }) {
 export default function App() {
   const [path, setPath] = useState(currentPath)
   const [query, setQuery] = useState(() => new URLSearchParams(window.location.search))
+  const [profile, setProfile] = useState(() => readDemo('profile', null, isProfile))
+  const ready = profile && completion(profile).every(Boolean)
+  const person = ready ? profile : sample
+  const caption = identity(person)
+  function saveProfile(next) {
+    setProfile(next)
+    saveDemo('profile', next, notify)
+  }
+  function finishProfile({ period, hours, budget }) {
+    updatePlan({ period, hours, budget })
+    const company = list.find(c => c.name === query.get('returnTo'))
+    const job = company?.jobs[Number(query.get('job'))]
+    if (!job) return navigate('/diagnosis', { analyze: 1 })
+    const versions = readDemo('documents', {})
+    const saved = versions?.[company.name + '/' + job.title]
+    if (saved?.resume?.length) {
+      // 지원자 수정 후 이력서 기본 정보만 갱신하고 작성 중인 본문은 보존한다.
+      saved.resume[0] = generate(material(person, status, company), company, job).resume[0]
+      saveDemo('documents', versions, notify)
+    }
+    navigate('/documents', { name:company.name, job:query.get('job'), edit:1 })
+  }
   const [plan, setPlan] = useState(() => readPlan('draft'))
   const [track, setTrack] = useState(() => readPlan('track'))
   const [progress, setProgress] = useState(() => track && readProgress(track.period))
@@ -219,14 +247,15 @@ export default function App() {
 
   return <div className="report-page" onKeyDown={event => { if (event.key === 'Escape') setMenu(false) }}>
     <Sidebar path={path} navigate={navigate} track={track} status={status} open={menu} close={() => setMenu(false)} notify={notify} />
-    <Header title={pages[path]} openSidebar={() => setMenu(true)} startDemo={path === '/track' ? () => setDemo(true) : null} />
-    {path === '/diagnosis' && <Diagnosis list={list} status={status} navigate={navigate} analyze={query.has('analyze')} notify={notify} />}
-    {path === '/companies' && <Companies list={list} selected={selected} score={status?.score ?? 68}
+    <Header person={path === '/report' ? sample : person} title={pages[path]} openSidebar={() => setMenu(true)} startDemo={path === '/track' ? () => setDemo(true) : null} />
+    {path === '/profile' && <Profile profile={profile} save={saveProfile} finish={finishProfile} returning={query.has('returnTo')} notify={notify} />}
+    {path === '/diagnosis' && <Diagnosis profile={person} caption={caption} list={list} status={status} navigate={navigate} analyze={query.has('analyze')} notify={notify} />}
+    {path === '/companies' && <Companies caption={caption} list={list} selected={selected} score={status?.score ?? 68}
       toggle={toggle} navigate={navigate} query={query} />}
     {path === '/report' && <Report notify={() => navigate('/documents')} />}
-    {path === '/documents' && <Documents interests={selected.map(c => c.name)} status={status} query={query} notify={notify} navigate={navigate} />}
-    {path === '/simulation' && <Simulation selected={selected} navigate={navigate} plan={plan} setPlan={updatePlan} createTrack={createTrack} />}
-    {path === '/track' && <Track navigate={navigate} plan={track} status={status} progress={progress} update={updateProgress}
+    {path === '/documents' && <Documents profile={person} interests={selected.map(c => c.name)} status={status} query={query} notify={notify} navigate={navigate} />}
+    {path === '/simulation' && <Simulation person={person} caption={caption} selected={selected} navigate={navigate} plan={plan} setPlan={updatePlan} createTrack={createTrack} />}
+    {path === '/track' && <Track person={person} caption={caption} navigate={navigate} plan={track} status={status} progress={progress} update={updateProgress}
       demo={demo} setDemo={setDemo} completeDemo={completeDemo} notify={notify} edit={() => {
       navigate('/simulation')
       if (track) updatePlan(track)

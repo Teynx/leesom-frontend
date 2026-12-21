@@ -11,7 +11,7 @@ function Setting({ label, value, options, format, change }) {
   return <label>
     <span>{label}</span>
     <select value={value} onChange={event => change(Number(event.target.value))}>
-      {options.map(option => <option key={option} value={option}>{format(option)}</option>)}
+      {[...new Set([...options, value])].sort((a,b) => a - b).map(option => <option key={option} value={option}>{format(option)}</option>)}
     </select>
     <ChevronDown size={15} />
   </label>
@@ -155,7 +155,7 @@ function Advice({ plan, result, apply }) {
   </Section>
 }
 
-export default function Simulation({ selected, navigate, plan, setPlan, createTrack }) {
+export default function Simulation({ person, caption, selected, navigate, plan, setPlan, createTrack }) {
   const [dialog, setDialog] = useState(null)
   const { period } = plan
   const result = projections[period]
@@ -165,7 +165,7 @@ export default function Simulation({ selected, navigate, plan, setPlan, createTr
 
   return <main className="report simulation">
     <div className="page-title">
-      <div><h1>성장 시뮬레이션</h1><p>김민지 · 마케팅</p></div>
+      <div><h1>성장 시뮬레이션</h1><p>{caption}</p></div>
       <div className="actions">
         <button className="sim-compare" onClick={() => setDialog('compare')}>기간별 상세 비교</button>
         <button disabled={!period} onClick={() => setDialog('generate')}>
@@ -181,6 +181,6 @@ export default function Simulation({ selected, navigate, plan, setPlan, createTr
       <Advice plan={plan} result={result} apply={() => { update({ period: recommended }); window.scrollTo({ top: 0 }) }} />
     </div>
     {dialog === 'compare' && <Comparison selected={selected} period={period} close={close} />}
-    {dialog === 'generate' && <Generating count={selected.length} close={close} createTrack={createTrack} />}
+    {dialog === 'generate' && <Generating name={person.name} count={selected.length} close={close} createTrack={createTrack} />}
   </main>
 }

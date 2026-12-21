@@ -24,7 +24,7 @@ function Analysis({ selected, toggle, score, go, explore }) {
   </Section>
 }
 
-export default function Companies({ list, selected, toggle, score, query, navigate }) {
+export default function Companies({ caption, list, selected, toggle, score, query, navigate }) {
   const [tab, setTab] = useState(query.get('tab') === 'jobs' ? 1 : 0)
   const [detail, setDetail] = useState(() => list.find(c => c.name === query.get('name')))
   const [job, setJob] = useState(null)
@@ -44,7 +44,7 @@ export default function Companies({ list, selected, toggle, score, query, naviga
   const liked = c => selected.some(item => item.name === c.name)
   return <main className="report fit-page companies">
     <div className="page-title">
-      <div><h1>기업 탐색</h1><p>김민지 · 마케팅</p></div>
+      <div><h1>기업 탐색</h1><p>{caption}</p></div>
       <div className="actions">
         <button className="secondary" onClick={() => change(2)}><Heart size={16} />관심 기업 {selected.length}</button>
         <button onClick={go}>성장 계획 세우기<ArrowRight size={16} /></button>

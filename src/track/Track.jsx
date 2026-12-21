@@ -109,7 +109,7 @@ function Roadmap({ plan, status, progress, open, focusMonth }) {
   </>
 }
 
-export default function Track({ navigate, plan, edit, progress, update, status, notify, demo, setDemo, completeDemo }) {
+export default function Track({ person, caption, navigate, plan, edit, progress, update, status, notify, demo, setDemo, completeDemo }) {
   const [tab, setTab] = useState(tabs[0])
   const [dialog, setDialog] = useState(null)
   const [focusMonth, setFocusMonth] = useState(null)
@@ -144,7 +144,7 @@ export default function Track({ navigate, plan, edit, progress, update, status, 
 
   return <main className="report track-page">
     <div className="page-title">
-      <div><h1>나의 성장 트랙</h1><p>김민지 · 마케팅</p></div>
+      <div><h1>나의 성장 트랙</h1><p>{caption}</p></div>
       {plan && <div className="actions">
         <button className="track-secondary" onClick={edit}>준비 조건 변경<ArrowRight size={16} /></button>
         <button onClick={() => { setTab(tabs[1]); document.getElementById('track-tabs').scrollIntoView() }}>활동 추가<Plus size={16} /></button>
@@ -168,7 +168,7 @@ export default function Track({ navigate, plan, edit, progress, update, status, 
     <button className="text-action track-mobile-demo" onClick={() => setDemo(true)}>시연 모드 · 6개월 후로 이동<ArrowRight size={16} /></button>
     {dialog?.view === 'detail' && <ActivityDetail id={id} task={task} period={plan.period} month={month}
       team={progress.team} schedule={schedule} open={open} close={close} />}
-    {dialog?.view === 'team' && <TeamMatching team={progress.team} close={close}
+    {dialog?.view === 'team' && <TeamMatching user={person.name} team={progress.team} close={close}
       join={team => update(joinTeam(plan.period, progress, team))}
       back={() => showMonth(status.tasks.find(item => item.id === 'contest').month)} />}
     {dialog?.view === 'record' && <ActivityRecord id={id} month={month} team={progress.team} record={task?.record} save={complete} close={close} />}

@@ -51,7 +51,7 @@ function Settings({ options, setOptions, find }) {
   </>
 }
 
-export default function TeamMatching({ team, close, join, back }) {
+export default function TeamMatching({ user, team, close, join, back }) {
   const [options, setOptions] = useState(team ?? defaults)
   const [stage, setStage] = useState(team ? 'joined' : 'setup')
   const names = options.alternate ? ['정○○', '윤○○', '최○○'] : ['김○○', '이○○', '박○○']
@@ -73,7 +73,7 @@ export default function TeamMatching({ team, close, join, back }) {
     {(stage === 'result' || stage === 'joined') && <>
       <p>팀 적합도 <strong>94%</strong></p>
       <div className="track-members">
-        {['김민지 · 나', ...names].map((name, i) =>
+        {[user + ' · 나', ...names].map((name, i) =>
           <div key={name} style={{ animationDelay: i * 120 + 'ms' }}>
             {i ? <span aria-hidden="true">{name[0]}</span> : <img src="/avatar.svg" width="34" alt="" />}
             <b>{name} {!i && <em>팀장</em>}</b>

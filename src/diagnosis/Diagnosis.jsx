@@ -26,15 +26,16 @@ function Distribution({ rank }) {
   </Section>
 }
 
-function Skills({ skills, completed }) {
+function Skills({ profile: p, skills, completed }) {
   const [active, setActive] = useState(3)
   const evidence = [
-    '한국미래대학교 경영학과 · 학점 3.8 / 4.5',
-    'TOEIC 720점으로 시작했어요.',
-    'PPT와 Excel, 콘텐츠 기획 경험이 있어요.',
-    '등록된 인턴 경험이 없고 직무 관련 프로젝트가 부족해요.',
-    '대학생 마케팅 서포터즈에서 SNS 콘텐츠를 기획했어요.',
-    '교내 동아리에서 팀원과 역할을 나눠 활동했어요.',
+    `${p.school} ${p.major} · 학점 ${p.grade} / ${p.scale}`,
+    p.languages.map(l => l.name + ' ' + l.score).join(', ') || '등록된 어학 성적이 없어요.',
+    p.skills.join(', ') || '보유 기술을 등록해 보세요.',
+    p.experiences.filter(e => ['인턴','프로젝트','공모전'].includes(e.type)).map(e => e.name).join(', ') ||
+      '등록된 인턴 경험이 없고 직무 관련 프로젝트가 부족해요.',
+    p.experiences.filter(e => e.type === '대외활동').map(e => e.name).join(', ') || '등록된 대외활동이 없어요.',
+    p.experiences.map(e => e.name + ' · ' + e.role).join(', '),
   ]
   const types = [[], ['어학'], ['자격증', '인강'], ['인턴', '공모전', '프로젝트'], ['대외활동', '공모전'], ['공모전', '인턴']]
   const related = completed.filter(t => types[active].includes(t.activity.type))
@@ -49,7 +50,7 @@ function Skills({ skills, completed }) {
   </Section>
 }
 
-export default function Diagnosis({ list, status, navigate, analyze, notify }) {
+export default function Diagnosis({ caption, profile, list, status, navigate, analyze, notify }) {
   const [loading, setLoading] = useState(analyze)
   const [first, setFirst] = useState(false)
   const current = metrics(first ? null : status)
@@ -69,13 +70,13 @@ export default function Diagnosis({ list, status, navigate, analyze, notify }) {
   }
   return <main className="report fit-page diagnosis">
     <div className="page-title">
-      <div><h1>AI 취업 진단</h1><p>김민지 · 마케팅</p></div>
+      <div><h1>AI 취업 진단</h1><p>{caption}</p></div>
       <div className="actions">
         <button className="secondary" onClick={() => navigate('/profile')}>프로필 수정</button>
         <button onClick={() => setLoading(true)}><RefreshCw size={15} />다시 분석</button>
       </div>
     </div>
-    {loading ? <Panel title="민지님의 가능성을 분석하고 있어요" className="fit-modal" close={() => setLoading(false)}>
+    {loading ? <Panel title={(profile.name === '김민지' ? '민지' : profile.name) + '님의 가능성을 분석하고 있어요'} className="fit-modal" close={() => setLoading(false)}>
       <Steps analysis labels={stages} interval={620} finish={finish} />
     </Panel> : <div className="report-grid">
       <Section title="나의 취업 경쟁력" extra={changed ? <div className="switch">
@@ -91,10 +92,10 @@ export default function Diagnosis({ list, status, navigate, analyze, notify }) {
           <Score key={current.score} from={0} to={current.score} unit={<small>점</small>} />
           <span>100점 만점</span>
         </div>
-        <p className="diagnosis-role">마케팅 / 브랜드 기획</p>
+        <p className="diagnosis-role">{profile.job}</p>
       </Section>
       <Distribution rank={current.rank} />
-      <Skills {...current} />
+      <Skills profile={profile} {...current} />
       <Section title="AI 종합 분석" className="evaluation">
         <p>{current.skills[3] < 70 ? '학업 성취도와 대외활동 경험이 강점이에요. 마케팅 실무에서 데이터를 다뤄 보는 활동을 추천해요.'
           : '실무 경험이 강점으로 자리 잡았어요. 분석 결과를 캠페인에 반영한 과정을 서류에 담아 보세요.'}</p>

@@ -70,7 +70,7 @@ export function generate(material, company, job, alternate = false) {
     ['핵심 보유 역량', join(...skills)], ['직무 관련 경험', relevant.map(describe).join('\n\n')],
     ['대외활동', outside.map(describe).join('\n\n')], ['자격증 및 어학 성적', lines([...certificates, ...languages])],
     ['주요 성과 및 수상 경력', lines(results.filter(e => e.achievement).map(e => join(e.name, e.achievement)))],
-    ['포트폴리오 링크', p.portfolio],
+    ['포트폴리오', join(p.portfolio, p.attachment && '포트폴리오.pdf (가상 첨부)')],
   ])
   const cover = questions.map((title, i) => {
     const selected = (i + (alternate ? 1 : 0)) % (experiences.length || 1)

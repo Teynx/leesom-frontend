@@ -1,4 +1,4 @@
-import { budgets, weeklyHours, defaultPlan } from './forecast.js'
+import { defaultPlan } from './forecast.js'
 
 const keys = { draft: 'naeipfit.simulation.v1', track: 'naeipfit.track.v1' }
 
@@ -6,7 +6,8 @@ export function readPlan(type) {
   try {
     const { period, hours, budget } = JSON.parse(localStorage.getItem(keys[type]) ?? '{}')
     if (Number.isInteger(period) && period >= (type === 'track' ? 1 : 0) && period <= 12
-      && weeklyHours.includes(hours) && budgets.includes(budget)) {
+      && Number.isInteger(hours) && hours >= 1 && hours <= 40
+      && Number.isInteger(budget) && budget >= 0 && budget <= 2000000) {
       return { period, hours, budget }
     }
   } catch {
