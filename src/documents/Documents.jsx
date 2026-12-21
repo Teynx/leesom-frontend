@@ -108,7 +108,7 @@ export default function Documents({ reportExample, query, navigate, status, prof
       window.history.replaceState(null, '', reportExample ? '/documents?source=report' : '/documents')
     }} /> : <>
       <div className="page-title">
-        <div><h1>지원 서류</h1><p>{identity(profile)}{reportExample && ' · 리포트 예시'}</p></div>
+        <div><h1>지원 서류</h1><p>{identity(profile)}{reportExample && ' · 성장 리포트'}</p></div>
         <div className="actions">
           {draft ? <>
             <button className="secondary" onClick={() => store(draft, id, true)}>저장</button>
@@ -131,10 +131,10 @@ export default function Documents({ reportExample, query, navigate, status, prof
             setEditing(false)
             window.history.replaceState(null, '', '/documents?' + new URLSearchParams({ ...source, name:company.name, job:posting }))
             window.scrollTo({top:0}) }}>다른 기업 서류 만들기</button>
-          <button onClick={() => setDialog('review')}>최종 검토 및 지원하기<ArrowRight size={16} /></button>
+          <button onClick={() => setDialog('review')}>지원서 최종 검토<ArrowRight size={16} /></button>
         </div>
       </> : <div className="report-grid">
-        <Section title="활용할 수 있는 경험" extra={<small>{reportExample ? '성장 리포트의 6개월 예시' : '프로필과 완료 기록 기준'}</small>}>
+        <Section title="활용할 수 있는 경험" extra={<small>{reportExample ? '6개월 활동 기록' : '프로필과 완료 기록 기준'}</small>}>
           <dl className="track-facts">
             <div><dt>활동 경험</dt><dd>{data.records.length}개 완료 · 프로필 {profile.experiences.length}개</dd></div>
             <div><dt>프로젝트</dt><dd>{data.projects.length}개</dd></div>
@@ -158,7 +158,7 @@ export default function Documents({ reportExample, query, navigate, status, prof
             {t}<small>{['학력 및 활동 이력', '기업별 맞춤 문항', '프로젝트와 성과'][i]}</small>
           </label>)}</div>
         </Section>
-        {!!history.length && <Section title="가상 지원 내역" className="wide">
+        {!!history.length && <Section title="지원 내역" className="wide">
           {history.toReversed().map((r,i) => <p key={i}>{r.date} · {r.name} · {r.job} · {r.files.join(', ')}</p>)}
         </Section>}
       </div>}

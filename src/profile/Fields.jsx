@@ -22,9 +22,9 @@ function Basic({ field, analyze, profile, patch }) {
     {field('phone','연락처 (선택)',{type:'tel'})}
     {field('portfolio','포트폴리오 URL (선택)',{type:'url'})}
     {analyze && <div className="track-links">
-      <button className="text-action" onClick={analyze}>가상 이력서 업로드 · PDF, DOCX</button>
+      <button className="text-action" onClick={analyze}>김민지 이력서 불러오기</button>
       <button className="text-action" onClick={() => patch({ attachment:!profile.attachment })}>
-        {profile.attachment ? '포트폴리오.pdf 삭제' : '가상 포트폴리오 첨부'}</button>
+        {profile.attachment ? '포트폴리오.pdf 삭제' : '포트폴리오 첨부'}</button>
     </div>}
   </>
 }

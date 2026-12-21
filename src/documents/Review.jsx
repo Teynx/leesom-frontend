@@ -8,7 +8,7 @@ import { initial } from '../report/data'
 export function Review({ company, job, profile, selected, close, edit, preview, submit }) {
   const [checked, setChecked] = useState(false)
   const [consent, setConsent] = useState(false)
-  return <Panel title="가상 입사 지원" close={close} className="fit-modal">
+  return <Panel title="지원서 최종 검토" close={close} className="fit-modal">
     <h3>{company.name} · {job.title}</h3>
     <p>직무 적합도 {company.fit}% · 마감 D-{job.deadline}</p>
     <h3>지원자 정보</h3>
@@ -23,7 +23,7 @@ export function Review({ company, job, profile, selected, close, edit, preview, 
     <label className="track-consent"><input type="checkbox" checked={consent} onChange={() => setConsent(!consent)} />지원을 위한 개인정보 제공에 동의합니다.</label>
     <div className="actions track-buttons">
       <button className="secondary" onClick={close}>돌아가기</button>
-      <button disabled={!checked || !consent} onClick={submit}>최종 지원하기</button>
+      <button disabled={!checked || !consent} onClick={submit}>지원 내역에 추가</button>
     </div>
   </Panel>
 }
@@ -33,7 +33,7 @@ export function Receipt({ receipt, report, again }) {
   return <section className="doc-success">
     <div className="doc-celebration"><Clover complete /></div>
     <CircleCheck size={24} />
-    <h1>가상 지원 완료</h1>
+    <h1>지원 내역에 추가했어요</h1>
     <p>{name} · {job}</p>
     <dl className="track-facts">
       <div><dt>취업 경쟁력</dt><dd>{initial.score}점 → {score}점</dd></div>
@@ -43,7 +43,7 @@ export function Receipt({ receipt, report, again }) {
     </dl>
     <div className="actions">
       <button className="secondary" onClick={report}>성장 리포트 보기</button>
-      <button onClick={again}>다른 기업 지원하기</button>
+      <button onClick={again}>다른 기업 서류 준비하기</button>
     </div>
   </section>
 }

@@ -272,14 +272,14 @@ function Workspace({ restart }) {
 
   function updatePlan(next) {
     setPlan(next)
-    if (!savePlan('draft', next)) notify('브라우저 저장소를 사용할 수 없어 이번 화면에서만 유지돼요.')
+    if (!savePlan('draft', next)) notify('성장 계획을 저장하지 못했어요.')
   }
 
   function createTrack() {
     setTrack(plan)
     if (plan.period !== track?.period) setProgress(readProgress(plan.period, practice))
     navigate('/track')
-    if (!savePlan(trackKey, plan)) notify('브라우저 저장소를 사용할 수 없어 새로고침하면 트랙이 사라져요.')
+    if (!savePlan(trackKey, plan)) notify('성장 트랙을 저장하지 못했어요. 새로고침하면 트랙이 사라져요.')
   }
 
   function updateProgress(next, period = track.period) {
@@ -296,7 +296,7 @@ function Workspace({ restart }) {
       restart()
     } catch {
       setPrivacy(null)
-      notify('저장소에 접근할 수 없어 초기화를 마치지 못했어요.')
+      notify('기록을 초기화하지 못했어요.')
     }
   }
 
@@ -335,7 +335,7 @@ function Workspace({ restart }) {
     const saved = track?.period === 6 ? progress : readProgress(6, practice)
     navigate('/report')
     setTrack(target)
-    if (!savePlan(trackKey, target)) notify('브라우저에 트랙을 저장하지 못했어요.')
+    if (!savePlan(trackKey, target)) notify('성장 트랙을 저장하지 못했어요.')
     updateProgress(finishDemo(saved), 6)
   }
 

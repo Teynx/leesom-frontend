@@ -25,7 +25,7 @@ export default function Condition({ plan, status, history, save, close }) {
         <div key={label}><dt>{label}</dt><dd>{answers[i]}점</dd></div>)}</dl>
       <h3>다음 일정 제안</h3>
       <p>{advice(answers,status.tasks,month,plan)}</p>
-      {warning && <p className="track-alert">저장소에 접근할 수 없어 이번 화면에서만 유지돼요.</p>}
+      {warning && <p className="track-alert">컨디션 기록을 저장하지 못했어요.</p>}
     </> : moodNames.map((label,i) =>
       <label className="condition-field" key={label}>{label}<b>{answers[i]}점</b>
         <span>낮음<input type="range" value={answers[i]} min="0" max="100" aria-label={label}

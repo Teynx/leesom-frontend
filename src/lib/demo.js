@@ -14,7 +14,7 @@ export function saveDemo(name, value, notify) {
     localStorage.setItem('naeipfit.' + name + '.v1', JSON.stringify(value))
     return true
   } catch {
-    notify('브라우저에 저장하지 못했어요. 새로고침하면 변경 사항이 사라져요.')
+    notify('저장하지 못했어요. 새로고침하면 변경 사항이 사라져요.')
     return false
   }
 }

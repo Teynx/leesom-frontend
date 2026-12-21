@@ -26,7 +26,6 @@ function Block({ item, index, type, data, company, job, update }) {
       <div className="legend"><span>팀원</span><span>개인 기여도 {item.contribution}%</span></div>
       <div className="skill-bar"><span style={{ width: item.contribution + '%' }} /></div>
     </div>}
-    {portfolio && item.text.includes('가상 증빙') && <div className="doc-attachment">활동_결과물.pdf</div>}
     {cover && <div className="doc-source">
       <small>{item.text.length} / 500자</small>
       {!!data.experiences.length && <label>활용 경험

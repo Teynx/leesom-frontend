@@ -90,7 +90,7 @@ export default function ReportExample({ position, setScene, setHover }) {
     <div className="example-stage">
       <div className="example-heading">
         <h2>{title}</h2>
-        <small>예시 {String(scene + 1).padStart(2, '0')} / {String(scenes.length).padStart(2, '0')}</small>
+        <small>{String(scene + 1).padStart(2, '0')} / {String(scenes.length).padStart(2, '0')}</small>
       </div>
       <div className="example-art" key={scene}><Graphic /></div>
     </div>

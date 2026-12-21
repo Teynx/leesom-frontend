@@ -56,7 +56,7 @@ export default function TeamMatching({ user, team, close, join, back }) {
   const names = options.alternate ? ['정○○', '윤○○', '최○○'] : ['김○○', '이○○', '박○○']
   const roles = [options.role, ...Object.keys(skills).filter(role => role !== options.role)].slice(0, 4)
   return <Panel title={titles[stage]} close={close} className="track-center track-team">
-    <small>{activities.contest.name} · 가상 팀</small>
+    <small>{activities.contest.name}</small>
     {stage === 'setup' && <Settings options={options} setOptions={setOptions} find={() => setStage('finding')} />}
     {stage === 'finding' && <Steps labels={steps} interval={550} finish={() => setStage('result')} />}
     {stage === 'waiting' && <Steps labels={names} requests interval={600} finish={() => {

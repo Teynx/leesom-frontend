@@ -19,13 +19,22 @@ const make = c => generate(material(sample, status, c), c, c.jobs[0])
 test('6개월 등록 경험과 수정 요약만 서류에 반영한다', () => {
   const data = material(sample, status, pixel)
   assert.deepEqual([data.records.length, data.projects.length, data.certificates.length], [9,5,3])
-  assert.match(data.languages[0], /850/)
+  assert.equal(data.languages[0], 'TOEIC 850점')
   const draft = make(pixel)
   assert.equal(draft.cover.length, 6)
   assert.equal(draft.portfolio.length, 8)
   assert.match(JSON.stringify(draft.resume), /직접 고친 경험/)
   assert.doesNotMatch(JSON.stringify(draft), /수상|컨디션|스트레스/)
 })
+test('서류에 첨부 파일명만 남기고 시연 문구를 넣지 않는다', () => {
+  const data = material({ ...sample, attachment: true }, status, pixel)
+  data.projects[0].evidence = true
+  const draft = generate(data, pixel, pixel.jobs[0])
+  assert.match(draft.resume.at(-1).text, /포트폴리오\.pdf/)
+  assert.ok(draft.portfolio.some(item => item.text.includes('활동_결과물.pdf')))
+  assert.doesNotMatch(JSON.stringify(draft), /가상 증빙|가상 첨부|6개월 시연/)
+})
+
 test('회사별 경험 순서, 지원 동기와 프로젝트를 구분한다', () => {
   const a = make(pixel)
   const b = make(morning)

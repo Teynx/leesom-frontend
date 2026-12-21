@@ -53,7 +53,7 @@ function Question({ question, answers, choose, next, back }) {
   </section>
 }
 
-function Result({ answers, signup, returning, retry, edit }) {
+function Result({ answers, signup, returning }) {
   const { score, items, priorities } = quickReport(responses(answers))
   const first = priorities[0]
   const second = priorities[1] ?? items.find(item => item !== first)
@@ -70,7 +70,6 @@ function Result({ answers, signup, returning, retry, edit }) {
     <button className="visit-primary" onClick={signup}>
       {returning ? '로그인하고 전체 결과 보기' : '가입하고 전체 결과 보기'}<ArrowRight size={18} />
     </button>
-    <div className="visit-retry"><button onClick={edit}>답변 수정</button><button onClick={retry}>다시 진단하기</button></div>
   </section>
 }
 
@@ -80,8 +79,7 @@ function Account({ returning, signup, proceed, close }) {
     {signup && returning && <p>저장한 프로필에 이번 진단을 반영해요.</p>}
     {signup && !returning ? ['카카오', 'Google', '이메일'].map(provider =>
       <button key={provider} className="visit-provider" onClick={proceed}>{provider}로 계속하기</button>) :
-      <button className="visit-primary" onClick={proceed}>{returning ? '저장된 계정으로 로그인' : '예시 계정으로 로그인'}</button>}
-    <small>모의 {signup && !returning ? '가입' : '로그인'} · 이 브라우저에만 저장</small>
+      <button className="visit-primary" onClick={proceed}>{returning ? '내 계정으로 계속하기' : '바로 시작하기'}</button>}
   </Panel>
 }
 
@@ -125,8 +123,7 @@ export default function Onboarding({ signup, returning, login }) {
         setPage(1)
       }} /> : question ? <Question key={question.key} question={question} answers={answers} choose={choose}
         back={() => setPage(page === 3 && !answers.experience ? 1 : page - 1)} next={() => setPage(page + 1)} /> :
-        <Result answers={answers} returning={returning} signup={() => setModal('signup')}
-          edit={() => setPage(1)} retry={() => { setAnswers(initial); setPage(0) }} />}
+        <Result answers={answers} returning={returning} signup={() => setModal('signup')} />}
     </div>
     {modal && <Account returning={returning} signup={modal === 'signup'} close={() => setModal(null)} proceed={finish} />}
   </main>

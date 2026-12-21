@@ -15,7 +15,7 @@ export function notifications(status, progress) {
     time:'어제', path:'/track', params:{task:'toeic'} })
   if (status) items.push({ id:'condition-' + status.month, message:'이번 달 컨디션을 기록해보세요.',
     time:'2일 전', path:'/track', params:{condition:1} })
-  items.push({ id:'report', message:'6개월 성장 리포트', time:'예시', path:'/report' })
+  items.push({ id:'report', message:'6개월 성장 리포트', path:'/report' })
   return items
 }
 

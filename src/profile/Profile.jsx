@@ -46,7 +46,7 @@ export default function Profile({ profile, save, finish, returning, notify }) {
       </Section>
       <Section title="프로필 완성도" className="evaluation">
         <div className="reading"><strong>{percent}<small>%</small></strong>
-          <button className="text-action" onClick={fill}>예시 데이터 불러오기<ArrowRight size={16} /></button>
+          <button className="text-action" onClick={fill}>예시 프로필 불러오기<ArrowRight size={16} /></button>
         </div>
         <div className="skill-bar track-meter"><span style={{width:percent+'%'}} /></div>
         {labels.map((label,i) => <button className="profile-step" key={label} onClick={() => setStep(i)}>
@@ -54,7 +54,7 @@ export default function Profile({ profile, save, finish, returning, notify }) {
         {!profile && <button className="text-action" onClick={fill}>김민지 프로필로 시작하기</button>}
       </Section>
     </div>
-    {loading && <Panel title="가상 이력서를 분석하고 있어요" className="fit-modal" close={() => setLoading(false)}>
+    {loading && <Panel title="이력서 분석 중" className="fit-modal" close={() => setLoading(false)}>
       <Steps analysis interval={700} finish={fill} labels={['기본 정보 확인', '학력과 보유 기술 분석', '활동 경험과 목표 정리']} />
     </Panel>}
   </main>

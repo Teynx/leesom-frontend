@@ -31,7 +31,7 @@
 .doc-source label { min-width: 0; display: grid; gap: 4px; }
 .doc-tools { margin-top: 12px; }
 .doc-tools button { font-size: 13px; }
-.doc-tags span, .doc-attachment { padding: 8px; background: var(--mint); color: var(--deep); }
+.doc-tags span { padding: 8px; background: var(--mint); color: var(--deep); }
 .doc-zoom { justify-content: center; margin-top: 16px; font-size: 14px; }
 .doc-zoom button { width: 32px; height: 32px; border: 1px solid var(--rule); border-radius: 6px; }
 .doc-end { justify-content: space-between; padding-top: 20px; border-top: 1px solid var(--rule); }

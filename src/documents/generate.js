@@ -35,7 +35,7 @@ export function material(profile, status, company) {
   const languages = profile.languages.map(l => join(l.name, l.score))
   if (status?.done === 9 && status.total === 9 && status.score === 85) {
     const toeic = languages.findIndex(l => l.startsWith('TOEIC '))
-    if (toeic >= 0) languages[toeic] = 'TOEIC 850점 (6개월 시연)'
+    if (toeic >= 0) languages[toeic] = 'TOEIC 850점'
   }
   return { profile, records, experiences, projects, skills, certificates, languages }
 }
@@ -67,7 +67,7 @@ function project(exp) {
   return lines([exp.name, join(exp.start, exp.end), join(exp.role, exp.contribution != null && `기여도 ${exp.contribution}%`),
     exp.tools, exp.solution && '문제 해결 과정\n' + exp.solution, '담당 업무\n' + exp.summary,
     exp.achievement && '프로젝트 결과\n' + exp.achievement, exp.skills && '배운 점\n' + exp.skills,
-    exp.evidence && '활동_결과물.pdf (가상 증빙)'])
+    exp.evidence && '활동_결과물.pdf'])
 }
 
 export function generate(material, company, job, alternate = false) {
@@ -88,7 +88,7 @@ export function generate(material, company, job, alternate = false) {
     ['핵심 보유 역량', join(...skills)], ['자기소개', intro], ['학력', education],
     ['자격증 및 어학 성적', lines([...certificates, ...languages])],
     ['주요 성과 및 수상 경력', lines(results.filter(e => e.achievement).map(e => join(e.name, e.achievement)))],
-    ['포트폴리오', join(p.portfolio, p.attachment && '포트폴리오.pdf (가상 첨부)')],
+    ['포트폴리오', join(p.portfolio, p.attachment && '포트폴리오.pdf')],
   ])
   const cover = questions.map((title, i) => {
     const selected = (i + (alternate ? 1 : 0)) % (experiences.length || 1)
@@ -105,7 +105,7 @@ export function generate(material, company, job, alternate = false) {
     ['프로젝트 01', project(preferred[0]), preferred[0]?.contribution],
     ['프로젝트 02', project(preferred[1]), preferred[1]?.contribution],
     ['인턴 및 대외활동', lines(experiences.filter(e => ['인턴','대외활동'].includes(e.type)).map(describe))],
-    ['성과와 결과물', lines([...results.map(e => join(e.name, e.achievement, e.evidence && '가상 증빙 첨부')), ...certificates])],
+    ['성과와 결과물', lines([...results.map(e => join(e.name, e.achievement, e.evidence && '활동_결과물.pdf')), ...certificates])],
     ['연락처', lines([company.name + '에서 ' + company.focus[0] + ' 역량을 키우겠습니다.', contact, p.portfolio])],
   ])
   return { resume, cover, portfolio, alternate }

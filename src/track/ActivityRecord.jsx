@@ -60,7 +60,7 @@ export default function ActivityRecord({ id, month, team, record, save, close })
       <label>결과물 및 증빙 자료
         <button type="button" className="text-action" aria-pressed={data.evidence}
           onClick={() => setData({ ...data, evidence: !data.evidence })}>
-          <Paperclip size={15} />{data.evidence ? '활동_결과물.pdf · 삭제' : '가상 파일 첨부'}
+          <Paperclip size={15} />{data.evidence ? '활동_결과물.pdf · 삭제' : '결과물 첨부'}
         </button>
       </label>
       <div className="actions track-buttons">

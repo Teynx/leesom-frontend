@@ -34,7 +34,7 @@
 }
 .visit-top > button:hover { background: #f2f4f5; border-color: #bcc4c7; }
 .visit-top > span { font-size: 14px; font-weight: 600; color: var(--deep); }
-.visit-nav button:first-child:hover, .visit-retry button:hover { color: var(--green); }
+.visit-nav button:first-child:hover { color: var(--green); }
 .visit-body { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding-block: 44px max(72px, 13svh); }
 .first-visit .visit-body:focus { outline: none; }
 .visit-welcome {
@@ -147,8 +147,6 @@
 @keyframes visit-measure { from { width: 0; } }
 .visit-result .readiness-rows { text-align: left; }
 .visit-result p { margin: 18px 0 24px; font-size: 17px; }
-.visit-retry { display: flex; gap: 24px; justify-content: center; color: #586960; margin-top: 8px; }
-.visit-retry button { min-height: 44px; }
 
 body:has(.visit-dialog[open]) { overflow: hidden; }
 .visit-dialog {
@@ -165,7 +163,6 @@ body:has(.visit-dialog[open]) { overflow: hidden; }
 .visit-dialog > div { padding: 28px; }
 .visit-dialog .section-heading { margin-bottom: 20px; }
 .visit-dialog .section-heading button { width: 36px; height: 36px; }
-.visit-dialog small { display: block; text-align: center; margin-top: 16px; }
 .visit-dialog p { margin-bottom: 16px; }
 .visit-provider { min-height: 52px; border: 1px solid var(--rule); font-size: 16px; font-weight: 600; }
 .visit-provider + .visit-provider { margin-top: 10px; }

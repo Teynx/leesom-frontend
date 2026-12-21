@@ -52,7 +52,7 @@ function Jobs({ company: c, index, apply }) {
 export default function Details({ company: c, job, liked, toggle, close, navigate, score }) {
   const [tab, setTab] = useState(job == null ? 0 : 1)
   return <Panel title={c.name} close={close}>
-    <small>{c.industry} · {c.region} · {c.size} · 가상 기업</small>
+    <small>{c.industry} · {c.region} · {c.size}</small>
     <div className="switch company-tabs">{tabs.map((title,i) =>
       <button key={title} aria-pressed={i === tab} onClick={() => setTab(i)}>{title}</button>)}</div>
     {tab !== 1 && <>
