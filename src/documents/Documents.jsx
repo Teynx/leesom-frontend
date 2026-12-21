@@ -16,18 +16,20 @@ const validDrafts = value => value && Object.values(value).every(draft =>
   draft?.selected?.length && draft.selected.every(i => types[i]) &&
   keys.every(k => Array.isArray(draft[k]) && draft[k].every(item => typeof item.text === 'string')))
 
-export default function Documents({ account, list:market, current, baseline, reportExample, query, navigate, status, profile = sample, notify, interests = favorites }) {
+export default function Documents({ account, list:market, current, baseline, reportExample, query, navigate, status, profile = sample, notify, interests = favorites, exampleJobId }) {
   const source = reportExample ? { source:'report' } : {}
   const list = market ?? catalog(status)
-  const linked = list.find(c=>c.jobs.some(j=>j.id===query.get('job')))
+  const example = exampleJobId && !query.has('name') && !query.has('job') && account?.versions[exampleJobId]?.selected.includes(1)
+  const jobId = example ? exampleJobId : query.get('job')
+  const linked = list.find(c=>c.jobs.some(j=>j.id===jobId))
   const [name, setName] = useState(linked?.name || query.get('name') || interests[0] || favorites[0])
-  const [posting, setPosting] = useState(linked ? linked.jobs.findIndex(j=>j.id===query.get('job')) : Number(query.get('job')) || 0)
+  const [posting, setPosting] = useState(linked ? linked.jobs.findIndex(j=>j.id===jobId) : Number(query.get('job')) || 0)
   const [selected, setSelected] = useState([0,1,2])
   const [versions, setVersions] = useState(() => account?.versions ?? readDemo('documents', {}, validDrafts))
   const [history, setHistory] = useState(() => account?.history ?? readDemo('applications', [], a => Array.isArray(a) && a.every(r => Array.isArray(r?.files))))
   const [editing, setEditing] = useState(query.has('edit') || !!linked)
   const [dialog, setDialog] = useState(null)
-  const [type, setType] = useState(0)
+  const [type, setType] = useState(example ? 1 : 0)
   const [change, setChange] = useState('')
   const [receipt, setReceipt] = useState(!account && query.has('complete') ? history.at(-1) : null)
   const firm = list.find(c => c.name === name) ?? list[0]

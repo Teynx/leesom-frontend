@@ -3,6 +3,7 @@ import { ErrorState, Spinner } from '../shared/feedback'
 import { useResource } from '../shared/feedback/useResource'
 import PageSkeleton from './PageSkeletons'
 import { conditions, journey } from './journey'
+import { fillExampleDocuments, trackRequest } from './exampleTrack'
 import Profile from '../profile/Profile'
 import { identity, blankProfile } from '../profile/model'
 import { sample } from '../profile/sample'
@@ -61,16 +62,17 @@ function Workspace({ api, me, setMe, path, title, navigate, query, logout, Sideb
     return () => clearTimeout(timer)
   },[toast])
 
-  async function refresh() {
+  async function refresh(afterRefresh) {
     setReload(true)
     try {
       const [latest,rows] = await Promise.all([api.call('me'), api.call('companies?growth=1')])
       setMarket(rows)
       setMe(latest)
       setFailure(null)
-      setReload(false)
+      if (typeof afterRefresh === 'function') await afterRefresh(latest,rows)
       return true
-    } catch(error) { setFailure({ error, retry:refresh }); return false }
+    } catch(error) { setFailure({ error, retry:()=>refresh(afterRefresh) }); return false }
+    finally { setReload(false) }
   }
   async function commit(key, route, body, after, sync = true) {
     if (lock.current || reload) return false
@@ -79,9 +81,11 @@ function Workspace({ api, me, setMe, path, title, navigate, query, logout, Sideb
     setFailure(null)
     try {
       const result = await api.call(route, { ...body, revision:me.revision })
-      if (sync && !(await refresh())) return false
-      if (!sync) setMe(prev => ({ ...prev, revision:result.revision, growth:{ ...prev.growth, ...body } }))
-      after?.(result)
+      if (sync && !(await refresh((latest,rows)=>after?.(result,latest,rows)))) return false
+      if (!sync) {
+        setMe(prev => ({ ...prev, revision:result.revision, growth:{ ...prev.growth, ...body } }))
+        after?.(result)
+      }
       return true
     } catch (error) {
       setFailure({ error, retry:error.status === 409 ? refresh : () => commit(key,route,body,after,sync) })
@@ -138,7 +142,15 @@ function Workspace({ api, me, setMe, path, title, navigate, query, logout, Sideb
     if (practice) {
       setExample({ ...example, plan:simulation, progress:plan?.period === simulation.period ? progress : emptyProgress() })
       done()
-    } else commit('track','growth',{ track:draft, draft },done)
+      return
+    }
+    const body = trackRequest(me, personal, draft)
+    if (!body.example) return commit('track','growth',body,done)
+    commit('track','growth',body,async (_,latest,rows)=>{
+      setDraft(latest.growth.draft)
+      if (window.location.pathname === '/simulation') navigate('/report')
+      await fillExampleDocuments(api,latest,journey(latest,rows,dictionary))
+    })
   }
   const seen = example?.seen ?? me.growth?.seen ?? []
   const items = notifications(status,progress)
@@ -161,6 +173,7 @@ function Workspace({ api, me, setMe, path, title, navigate, query, logout, Sideb
     if (path === '/diagnosis') return <Diagnosis {...common} profile={person} analyze={query.has('analyze')}
       account={practice ? null : personal} quick={me.quick} />
     if (path === '/simulation') return <Simulation {...common} plan={simulation} createTrack={createTrack}
+      testAccount={!practice && me.isTestAccount}
       busy={busy} projections={practice ? undefined : personal.projections}
       setPlan={practice ? next=>setExample({ ...example,draft:next }) : setDraft} />
     if (path === '/track') return <Track {...common} practice={practice} person={person} plan={plan} progress={progress}
@@ -177,7 +190,8 @@ function Workspace({ api, me, setMe, path, title, navigate, query, logout, Sideb
     if (path === '/report') return practice ? <Report notify={()=>navigate('/documents')} /> :
       <PersonalReport model={personal} profile={person} navigate={navigate} />
     if (path === '/documents') {
-      const props = { ...common, profile:person, interests:selected.map(c=>c.name) }
+      const props = { ...common, profile:person, interests:selected.map(c=>c.name),
+        exampleJobId:!practice && me.isTestAccount && me.growth?.exampleJobId }
       return practice ? <Documents {...props} /> : <AccountDocuments {...props} api={api} cache={sessionDrafts} current={personal.current} baseline={personal.initial} />
     }
   }
@@ -186,6 +200,8 @@ function Workspace({ api, me, setMe, path, title, navigate, query, logout, Sideb
       open={open} close={()=>setMenu(false)} notify={notify} />
     <Header key={path} practice={practice} alerts={alerts} navigate={navigate} action={stage} person={person} title={title} openSidebar={()=>setMenu(true)} />
     {practice && <div className="account-return">예시 화면 · 내 계정 기록과 분리돼요.<button className="text-action" onClick={()=>stage('restore')}>내 계정으로 돌아가기</button></div>}
+    {!practice && me.isTestAccount && me.growth?.exampleJobId && ['/report','/track','/documents'].includes(path) &&
+      <div className="account-return">테스트 계정 · 6개월 활동과 지원 서류에 예시 데이터가 포함돼요.</div>}
     {failure && <div className="account-error"><ErrorState inline {...failure} /></div>}
     {pending && <div className="saving-account"><Spinner size={18} label="계정에 저장 중" /></div>}
     <div style={{display:'contents'}} inert={busy && (pending!=='draft' || path!=='/simulation') || undefined} key={String(practice)+path+query.toString()}>{content()}</div>

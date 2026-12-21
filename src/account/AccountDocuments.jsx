@@ -4,9 +4,9 @@ import { ErrorState, Spinner } from '../shared/feedback'
 import Documents from '../documents/Documents'
 import { draftKey, generate, material, keys, types } from '../documents/generate'
 import { fromSaved } from './savedDocuments'
+import { templates } from './exampleTrack'
 
 const contentKey = rows => JSON.stringify(rows.map(r=>[r.title,r.text,r.selected,r.contribution]))
-const templates = ['resume_v1','cover_v1','portfolio_v1']
 export default function AccountDocuments(props) {
   const { api } = props
   const load = useCallback(()=>Promise.all([api.call('documents'),api.call('applications')]),[api])
