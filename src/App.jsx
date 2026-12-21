@@ -3,6 +3,7 @@ import {
   Bell, Building2, ChartNoAxesColumn, ChartPie, ChartSpline, Check, ChevronDown,
   ChevronRight, CircleHelp, Files, Menu, Route, Settings, Sprout, UserRound, X,
 } from 'lucide-react'
+import Documents from './documents/Documents'
 import Diagnosis from './diagnosis/Diagnosis'
 import './shared/fit.css'
 import Report from './report/Report'
@@ -13,6 +14,7 @@ import { finishDemo, readProgress, statusFor, writeProgress } from './track/prog
 import { readPlan, savePlan } from './simulation/storage'
 
 const pages = {
+  '/documents': '지원 서류',
   '/diagnosis': 'AI 취업 진단',
   '/report': '성장 리포트',
   '/simulation': '성장 시뮬레이션',
@@ -42,6 +44,7 @@ const groups = [
 
 function Sidebar({ open, close, notify, path, navigate, track, status }) {
   const help = {
+    '/documents': '기업과 공고를 고른 뒤 서류를 생성하고, 수정한 서류를 인쇄하거나 PDF로 저장하세요.',
     '/diagnosis': '역량 막대를 선택하면 점수에 반영된 경험을 확인할 수 있어요.',
     '/report': '기간을 선택하고 차트 위에 마우스를 올려 성장 기록을 확인하세요.',
     '/simulation': '준비 기간을 조절하고 예상 결과를 비교한 뒤 성장 트랙을 만들어 보세요.',
@@ -205,7 +208,8 @@ export default function App() {
     <Sidebar path={path} navigate={navigate} track={track} status={status} open={menu} close={() => setMenu(false)} notify={notify} />
     <Header title={pages[path]} openSidebar={() => setMenu(true)} startDemo={path === '/track' ? () => setDemo(true) : null} />
     {path === '/diagnosis' && <Diagnosis status={status} navigate={navigate} analyze={query.has('analyze')} notify={notify} />}
-    {path === '/report' && <Report notify={notify} />}
+    {path === '/report' && <Report notify={() => navigate('/documents')} />}
+    {path === '/documents' && <Documents status={status} query={query} notify={notify} navigate={navigate} />}
     {path === '/simulation' && <Simulation plan={plan} setPlan={updatePlan} createTrack={createTrack} />}
     {path === '/track' && <Track plan={track} status={status} progress={progress} update={updateProgress}
       demo={demo} setDemo={setDemo} completeDemo={completeDemo} notify={notify} edit={() => {

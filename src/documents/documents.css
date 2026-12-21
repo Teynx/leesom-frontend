@@ -1,0 +1,62 @@
+.doc-select, .doc-choices, .doc-company, .doc-tools, .doc-file, .doc-zoom, .doc-source, .doc-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+.doc-select { margin-bottom: 20px; }
+.doc-select label { display: grid; gap: 6px; flex: 1 1 175px; min-width: 0; font-size: 14px; }
+.doc-company, .doc-file { min-height: 48px; border-top: 1px solid var(--line); width: 100%; justify-content: start; font-weight: 520; gap: 8px; }
+.doc-file { display: grid; grid-template-columns: 1fr auto; }
+.doc-company b { margin-left: auto; }
+.doc-company[aria-pressed=true] { color: var(--deep); font-weight: 680; }
+.doc-company:hover, .doc-index:hover { background: #f6f9f8; }
+.doc-choices label { flex: 1 1 240px; }
+.doc-choices input, .documents dialog input { width: 16px; height: 16px; margin: 0; flex-shrink: 0; }
+.doc-grid { grid-template-columns: minmax(210px, 1fr) minmax(0, 2fr); }
+.doc-change { margin-top: 20px; padding: 14px; font-size: 14px; background: var(--mint); animation: track-appear .25s both; }
+.doc-change summary { color: var(--deep); font-weight: 600; cursor: pointer; }
+.doc-outline { margin: 24px 0 8px; }
+.doc-index { display: flex; justify-content: start; width: 100%; min-height: 36px; color: var(--muted); font-size: 14px; }
+.doc-index[aria-current] { color: var(--deep); font-weight: 650; }
+.doc-index + .text-action { margin-top: 16px; }
+.doc-view { background: #f4f6f6; padding: 5% 4%; font-size: var(--zoom); }
+.doc-view:has(.doc-part) { background: white; border: 1px solid var(--rule); padding-inline: 7%; aspect-ratio: 210/297; width: 100%; min-height: min-content; }
+.doc-part + .doc-part { border-top: 1px solid var(--line); margin-top: 1.4em; padding-top: 1.4em; }
+.doc-block h3 { display: flex; gap: .6em; align-items: center; font-size: 1.16em; }
+.doc-block h3 button { margin-left: auto; color: var(--deep); opacity: 0; }
+.doc-block:hover button, .doc-block h3 button:focus-visible { opacity: 1; }
+.doc-block p { margin: .8em 0; white-space: pre-wrap; line-height: 1.8; }
+.doc-block textarea { width: 100%; margin: 12px 0; }
+.doc-print-only, .doc-slide { display: none; }
+.doc-slide.visible { display: block; background: white; padding: 8%; aspect-ratio: 210/297; border-top: 3px solid var(--green); }
+.doc-slide h3 { font-size: 1.5em; margin-bottom: 2em; }
+.doc-slide:first-child p { font-size: 1.65em; font-weight: 650; margin-top: 28%; }
+.doc-source { justify-content: space-between; font-size: 13px; }
+.doc-source label { min-width: 0; display: grid; gap: 4px; }
+.doc-tools { margin-top: 12px; }
+.doc-tools button { font-size: 13px; }
+.doc-tags span, .doc-attachment { padding: 8px; background: var(--mint); color: var(--deep); }
+.doc-zoom { justify-content: center; margin-top: 16px; font-size: 14px; }
+.doc-zoom button { width: 32px; height: 32px; border: 1px solid var(--rule); border-radius: 6px; }
+.doc-end { justify-content: space-between; padding-top: 20px; border-top: 1px solid var(--rule); }
+.doc-success { margin: 40px auto; max-width: 440px; text-align: center; }
+.doc-success .actions { justify-content: center; }
+.doc-success > svg + svg { margin: 0 auto 16px; color: var(--deep); animation: track-appear .5s .4s both; }
+.doc-success .fit-clover g:last-child { animation: doc-join .7s both; }
+@keyframes doc-join { to { transform: translate(0,0); } }
+.doc-success h1 { margin-bottom: 10px; }
+.doc-success .track-facts { text-align: left; margin-block: 30px; }
+.doc-success .track-facts div { animation: track-appear .4s both; }
+.doc-success .track-facts div:nth-child(2) { animation-delay: .15s; }
+.doc-success .track-facts div:nth-child(3) { animation-delay: .3s; }
+.doc-success .track-facts div:last-child { animation-delay: .45s; }
+@media (max-width: 840px) {
+  .doc-grid { grid-template-columns: minmax(0,1fr); }
+  .doc-index { display: inline-flex; width: auto; margin-right: 14px; }
+}
+@media print {
+  .documents :is(.page-title,.doc-select,.doc-grid > section:first-child,.section-heading,.doc-zoom,.doc-end,button,textarea,.doc-tools,.doc-source) { display: none; }
+  .documents .doc-grid, .documents .doc-view, .documents .doc-grid .report-section {
+    display: block; break-inside: auto; padding: 0; border: none; aspect-ratio: auto; background: white; font-size: 11pt;
+  }
+  .doc-block, .doc-part { break-inside: avoid; }
+  .doc-slide, .doc-print-only { display: block; }
+  .doc-slide { padding: 8%; aspect-ratio: auto; break-after: page; border-top: 3px solid var(--green); }
+  .doc-slide:last-child { break-after: auto; }
+}
