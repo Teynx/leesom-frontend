@@ -15,7 +15,7 @@ const validDrafts = value => value && Object.values(value).every(draft =>
   draft?.selected?.length && draft.selected.every(i => types[i]) &&
   keys.every(k => Array.isArray(draft[k]) && draft[k].every(item => typeof item.text === 'string')))
 
-export default function Documents({ query, navigate, status, profile = sample, notify, interests = favorites }) {
+export default function Documents({ missing, query, navigate, status, profile = sample, notify, interests = favorites }) {
   const list = catalog(status)
   const [name, setName] = useState(query.get('name') || interests[0] || favorites[0])
   const [posting, setPosting] = useState(Number(query.get('job')) || 0)
@@ -134,6 +134,7 @@ export default function Documents({ query, navigate, status, profile = sample, n
           </dl>
           <small>{[profile.school, data.experiences.some(e => e.type === '인턴') && '인턴 경험',
             data.projects.some(e => e.evidence) && '공모전 결과물', ...data.skills].filter(Boolean).join(' · ')}</small>
+          {missing && <button className="text-action" onClick={() => navigate('/profile')}>김민지 예시 대신 프로필 작성하기<ArrowRight size={16} /></button>}
           {!data.records.length && <button className="text-action" onClick={() => navigate('/track')}>첫 활동 기록하기<ArrowRight size={16} /></button>}
         </Section>
         <Section title="지원할 기업과 공고">

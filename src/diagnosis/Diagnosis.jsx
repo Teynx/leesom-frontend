@@ -50,7 +50,7 @@ function Skills({ profile: p, skills, completed }) {
   </Section>
 }
 
-export default function Diagnosis({ caption, profile, list, status, navigate, analyze, notify }) {
+export default function Diagnosis({ missing, caption, profile, list, status, navigate, analyze, notify }) {
   const [loading, setLoading] = useState(analyze)
   const [first, setFirst] = useState(false)
   const current = metrics(first ? null : status)
@@ -112,6 +112,8 @@ export default function Diagnosis({ caption, profile, list, status, navigate, an
           {name}<small>{job}</small><b>{first ? start : fit}%</b><ChevronRight size={16} /></button>)}
       </Section>
     </div>}
+    {missing && <div className="track-links">김민지의 예시 프로필로 진단했어요.
+      <button className="text-action" onClick={() => navigate('/profile')}>프로필 작성<ArrowRight size={16} /></button></div>}
     <small className="fit-note">시장 위치와 경쟁력 점수는 시연용 가상 데이터예요. 실제 채용 결과나 합격 확률을 의미하지 않아요.</small>
   </main>
 }

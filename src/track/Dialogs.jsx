@@ -62,8 +62,8 @@ export function Steps({ labels, interval, finish, scores, requests, analysis }) 
 const timeline = ['기초 역량 강화', '어학 점수 향상', '마케팅 공모전 완료', '데이터 분석 자격증 취득', '인턴 및 실무 경험 확보', '최종 성과 정리']
   .map((title, i) => `${i + 1}개월 차 · ${title}`)
 
-export function Demo({ close, finish }) {
-  return <Panel title="민지님의 6개월이 지나고 있어요" className="track-center" close={close}>
+export function Demo({ close, finish, name = '김민지' }) {
+  return <Panel title={(name === '김민지' ? '민지' : name) + '님의 6개월이 지나고 있어요'} className="track-center" close={close}>
     <Steps labels={timeline} interval={700} finish={finish} scores />
     <small>시연이 끝나면 6개월 과정의 남은 필수 활동을 예시 기록으로 채우고 성장 리포트로 이동해요.</small>
   </Panel>

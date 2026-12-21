@@ -95,10 +95,10 @@ export function finishDemo(progress) {
   return { ...progress, records, demo: true }
 }
 
-const storageKey = period => `naeipfit.progress.v1.${period}`
-export function writeProgress(period, progress) {
+const storageKey = (period, practice) => `naeipfit.${practice ? 'practiceProgress' : 'progress'}.v1.${period}`
+export function writeProgress(period, progress, practice = false) {
   try {
-    localStorage.setItem(storageKey(period), JSON.stringify(progress))
+    localStorage.setItem(storageKey(period, practice), JSON.stringify(progress))
     return true
   } catch {
     return false
@@ -111,10 +111,10 @@ function isRecord(record) {
     && typeof record.evidence === 'boolean'
 }
 
-export function readProgress(period) {
+export function readProgress(period, practice = false) {
   const progress = emptyProgress()
   try {
-    const saved = JSON.parse(localStorage.getItem(storageKey(period)))
+    const saved = JSON.parse(localStorage.getItem(storageKey(period, practice)))
     if (!saved) return progress
     for (const [id, month] of Object.entries(saved.schedule ?? {})) {
       if (Object.hasOwn(activities, id) && Number.isInteger(month) && month > 0 && month <= period) {

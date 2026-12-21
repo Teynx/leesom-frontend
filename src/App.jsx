@@ -3,6 +3,11 @@ import {
   Bell, Building2, ChartNoAxesColumn, ChartPie, ChartSpline, Check, ChevronDown,
   ChevronRight, CircleHelp, Files, Menu, Route, Settings, Sprout, UserRound, X,
 } from 'lucide-react'
+import Report from './report/Report'
+import { Demo } from './track/Dialogs'
+import { useAlerts } from './shared/useAlerts'
+import { Alerts, DemoMenu, Privacy } from './shared/Menu'
+import { resetDemo } from './shared/settings'
 import Profile from './profile/Profile'
 import { completion, identity, isProfile } from './profile/model'
 import { sample } from './profile/sample'
@@ -13,11 +18,10 @@ import { generate, material } from './documents/generate'
 import Documents from './documents/Documents'
 import Diagnosis from './diagnosis/Diagnosis'
 import './shared/fit.css'
-import Report from './report/Report'
 import Simulation from './simulation/Simulation'
 import Track from './track/Track'
 import { defaultPlan } from './simulation/forecast'
-import { finishDemo, readProgress, statusFor, writeProgress } from './track/progress'
+import { emptyProgress, finishDemo, readProgress, statusFor, writeProgress } from './track/progress'
 import { readPlan, savePlan } from './simulation/storage'
 
 const pages = {
@@ -51,7 +55,7 @@ const groups = [
   ['취업 지원', [[Files, '지원 서류']]],
 ]
 
-function Sidebar({ open, close, notify, path, navigate, track, status }) {
+function Sidebar({ settings, open, close, notify, path, navigate, track, status }) {
   const help = {
     '/profile': '가상 프로필을 입력하거나 예시를 불러온 뒤 AI 취업 진단을 시작하세요.',
     '/companies': '기업명을 눌러 공고를 확인하고, 하트로 고른 기업의 공통 요구 역량을 비교하세요.',
@@ -65,7 +69,12 @@ function Sidebar({ open, close, notify, path, navigate, track, status }) {
     {open && <button className="backdrop" aria-label="메뉴 닫기" onClick={close} />}
     <aside className={open ? 'sidebar open' : 'sidebar'}>
       <div className="brand">
-        <a href="/report"><img src="/favicon.svg" alt="" width="36" />내잎핏</a>
+        <a href="/diagnosis" onClick={event => {
+          if (event.metaKey || event.ctrlKey || event.shiftKey) return
+          event.preventDefault()
+          close()
+          navigate('/diagnosis')
+        }}><img src="/favicon.svg" alt="" width="36" />내잎핏</a>
         <button className="mobile" aria-label="메뉴 닫기" onClick={close}><X /></button>
       </div>
       <nav aria-label="주요 메뉴">
@@ -94,7 +103,7 @@ function Sidebar({ open, close, notify, path, navigate, track, status }) {
           <small><Check size={14} />9개 중 9개 활동 완료</small>
         </section> : track && <TrackStatus plan={track} status={status} />}
         <div className="tools">
-          <button onClick={notify}><Settings size={19} />설정</button>
+          <button onClick={() => { close(); settings() }}><Settings size={19} />설정</button>
           <button onClick={() => { close(); notify(help[path]) }}><CircleHelp size={19} />이용 안내</button>
         </div>
       </div>
@@ -102,9 +111,9 @@ function Sidebar({ open, close, notify, path, navigate, track, status }) {
   </>
 }
 
-function Header({ person, openSidebar, title, startDemo }) {
+function Header({ person, openSidebar, title, action, navigate, practice, alerts, settings }) {
   const [popup, setPopup] = useState(null)
-  const [unread, setUnread] = useState(true)
+  const choose = fn => { setPopup(null); fn() }
   const toggle = name => setPopup(value => value === name ? null : name)
 
   useEffect(() => {
@@ -125,17 +134,21 @@ function Header({ person, openSidebar, title, startDemo }) {
       <button className="mobile" aria-label="메뉴 열기" onClick={openSidebar}><Menu /></button>
       <div className="breadcrumb">{groups.find(([, items]) => items.some(([, label]) => label === title))[0]}<ChevronRight size={15} /><strong>{title}</strong></div>
       <div className="account">
-        {startDemo ? <button className="demo" aria-expanded={popup === 'demo'} onClick={() => toggle('demo')}>시연 모드</button>
-          : <span className="demo">시연 모드</span>}
-        <button aria-label="알림" aria-expanded={popup === 'alerts'} className={unread ? 'bell unread' : 'bell'}
-          onClick={() => { toggle('alerts'); setUnread(false) }}><Bell size={21} /></button>
+        <button className="demo" aria-expanded={popup === 'demo'} onClick={() => toggle('demo')}>시연 모드</button>
+        <button aria-label="알림" aria-expanded={popup === 'alerts'} className={alerts.unread ? 'bell unread' : 'bell'}
+          onClick={() => toggle('alerts')}><Bell size={21} /></button>
         <button className="profile" aria-expanded={popup === 'user'} onClick={() => toggle('user')}>
           <img src="/avatar.svg" alt="" width="34" height="34" />{person.name}<ChevronDown size={16} />
         </button>
-        {popup && (popup !== 'demo' || startDemo) && <div className="popup">
-          {popup === 'demo' ? <button className="text-action" onClick={() => { setPopup(null); startDemo() }}>6개월 후로 이동<ChevronRight size={16} /></button>
-            : popup === 'alerts' ? <><strong>알림</strong><p>6개월 성장 리포트가 완성됐어요.</p><p>새로운 기업 9곳이 추천되었어요.</p></>
-            : <><strong>{person.name}</strong><p>{person.school} {person.major}</p><p>{person.job}</p></>}
+        {popup && <div className="popup">
+          {popup === 'demo' ? <DemoMenu practice={practice} select={key => choose(() => action(key))} />
+            : popup === 'alerts' ? <Alerts alerts={alerts} open={(path,params) => choose(() => navigate(path,params))} />
+            : <div className="menu-items">
+              <strong>{person.name}</strong><p>{person.school} {person.major}</p><p>{person.job}</p>
+              <button onClick={() => choose(() => navigate('/profile'))}>프로필 수정<ChevronRight size={15} /></button>
+              <button onClick={() => choose(settings)}>개인정보 관리<ChevronRight size={15} /></button>
+              <button className="menu-mobile" onClick={() => setPopup('demo')}>시연 모드<ChevronRight size={15} /></button>
+            </div>}
         </div>}
       </div>
     </div>
@@ -143,6 +156,11 @@ function Header({ person, openSidebar, title, startDemo }) {
 }
 
 export default function App() {
+  const [session, setSession] = useState(0)
+  return <Workspace key={session} restart={() => setSession(session + 1)} />
+}
+
+function Workspace({ restart }) {
   const [path, setPath] = useState(currentPath)
   const [query, setQuery] = useState(() => new URLSearchParams(window.location.search))
   const [profile, setProfile] = useState(() => readDemo('profile', null, isProfile))
@@ -168,11 +186,16 @@ export default function App() {
     navigate('/documents', { name:company.name, job:query.get('job'), edit:1 })
   }
   const [plan, setPlan] = useState(() => readPlan('draft'))
-  const [track, setTrack] = useState(() => readPlan('track'))
-  const [progress, setProgress] = useState(() => track && readProgress(track.period))
+  const [practice, setPractice] = useState(() => readDemo('practice', false) === true)
+  const trackKey = practice ? 'practiceTrack' : 'track'
+  const [track, setTrack] = useState(() => readPlan(trackKey))
+  const [progress, setProgress] = useState(() => track && readProgress(track.period, practice))
   const [interests, setInterests] = useState(() => readDemo('interests', favorites, Array.isArray))
   const [demo, setDemo] = useState(false)
+  const [privacy, setPrivacy] = useState(null)
+  const settings = () => setPrivacy('info')
   const status = track && statusFor(track.period, progress)
+  const alerts = useAlerts({ status, progress, notify })
   const list = catalog(status)
   const selected = interests.map(name => list.find(c => c.name === name)).filter(Boolean)
   function toggle(name) {
@@ -192,6 +215,7 @@ export default function App() {
       setQuery(new URLSearchParams(window.location.search))
       setDemo(false)
       setMenu(false)
+      setPrivacy(null)
       setToast(null)
     }
     window.addEventListener('popstate', onPopState)
@@ -218,24 +242,58 @@ export default function App() {
 
   function createTrack() {
     setTrack(plan)
-    if (plan.period !== track?.period) setProgress(readProgress(plan.period))
+    if (plan.period !== track?.period) setProgress(readProgress(plan.period, practice))
     navigate('/track')
-    if (!savePlan('track', plan)) notify('브라우저 저장소를 사용할 수 없어 새로고침하면 트랙이 사라져요.')
+    if (!savePlan(trackKey, plan)) notify('브라우저 저장소를 사용할 수 없어 새로고침하면 트랙이 사라져요.')
   }
 
   function updateProgress(next, period = track.period) {
     setProgress(next)
-    const saved = writeProgress(period, next)
+    const saved = writeProgress(period, next, practice)
     if (!saved) notify('활동 기록을 저장하지 못했어요. 새로고침하면 변경 사항이 사라져요.')
     return saved
   }
 
+  function reset() {
+    try {
+      resetDemo(localStorage)
+      window.history.replaceState(null, '', '/profile')
+      restart()
+    } catch {
+      setPrivacy(null)
+      notify('저장소에 접근할 수 없어 초기화를 마치지 못했어요.')
+    }
+  }
+
+  function action(key) {
+    if (key === 'reset') return setPrivacy('confirm')
+    if (key === 'finish') return setDemo(true)
+    if (key === 'sample') {
+      saveProfile(sample)
+      updatePlan(defaultPlan)
+      navigate('/profile')
+      return
+    }
+    const preview = key !== 'restore'
+    const next = preview ? (key === 'created' ? defaultPlan : null) : readPlan('track')
+    setPractice(preview)
+    setTrack(next)
+    setProgress(next && (preview ? emptyProgress() : readProgress(next.period)))
+    if (preview) {
+      savePlan('practiceTrack', next)
+      writeProgress(6, emptyProgress(), true)
+      updatePlan(defaultPlan)
+    }
+    saveDemo('practice', preview, notify)
+    navigate(key === 'initial' ? '/diagnosis' : '/track')
+  }
+
   function completeDemo() {
     const target = track?.period === 6 ? track : defaultPlan
-    const saved = track?.period === 6 ? progress : readProgress(6)
+    const saved = track?.period === 6 ? progress : readProgress(6, practice)
     navigate('/report')
     setTrack(target)
-    if (!savePlan('track', target)) notify('브라우저에 트랙을 저장하지 못했어요.')
+    if (!savePlan(trackKey, target)) notify('브라우저에 트랙을 저장하지 못했어요.')
     updateProgress(finishDemo(saved), 6)
   }
 
@@ -246,20 +304,22 @@ export default function App() {
   }, [toast])
 
   return <div className="report-page" onKeyDown={event => { if (event.key === 'Escape') setMenu(false) }}>
-    <Sidebar path={path} navigate={navigate} track={track} status={status} open={menu} close={() => setMenu(false)} notify={notify} />
-    <Header person={path === '/report' ? sample : person} title={pages[path]} openSidebar={() => setMenu(true)} startDemo={path === '/track' ? () => setDemo(true) : null} />
-    {path === '/profile' && <Profile profile={profile} save={saveProfile} finish={finishProfile} returning={query.has('returnTo')} notify={notify} />}
-    {path === '/diagnosis' && <Diagnosis profile={person} caption={caption} list={list} status={status} navigate={navigate} analyze={query.has('analyze')} notify={notify} />}
-    {path === '/companies' && <Companies caption={caption} list={list} selected={selected} score={status?.score ?? 68}
+    <Sidebar settings={settings} path={path} navigate={navigate} track={track} status={status} open={menu} close={() => setMenu(false)} notify={notify} />
+    <Header key={path} practice={practice} alerts={alerts} navigate={navigate} action={action} settings={settings} person={path === '/report' ? sample : person} title={pages[path]} openSidebar={() => setMenu(true)} />
+    {path === '/profile' && <Profile key={query.toString()} profile={profile} save={saveProfile} finish={finishProfile} returning={query.has('returnTo')} notify={notify} />}
+    {path === '/diagnosis' && <Diagnosis key={String(practice)} missing={!ready} profile={person} caption={caption} list={list} status={status} navigate={navigate} analyze={query.has('analyze')} notify={notify} />}
+    {path === '/companies' && <Companies key={query.toString()} caption={caption} list={list} selected={selected} score={status?.score ?? 68}
       toggle={toggle} navigate={navigate} query={query} />}
     {path === '/report' && <Report notify={() => navigate('/documents')} />}
-    {path === '/documents' && <Documents profile={person} interests={selected.map(c => c.name)} status={status} query={query} notify={notify} navigate={navigate} />}
+    {path === '/documents' && <Documents key={query.toString()} missing={!ready} profile={person} interests={selected.map(c => c.name)} status={status} query={query} notify={notify} navigate={navigate} />}
     {path === '/simulation' && <Simulation person={person} caption={caption} selected={selected} navigate={navigate} plan={plan} setPlan={updatePlan} createTrack={createTrack} />}
-    {path === '/track' && <Track key={track?.period} query={query} person={person} caption={caption} navigate={navigate} plan={track} status={status} progress={progress} update={updateProgress}
-      demo={demo} setDemo={setDemo} completeDemo={completeDemo} notify={notify} edit={() => {
+    {path === '/track' && <Track practice={practice} key={String(practice) + track?.period + query.toString()} query={query} person={person} caption={caption} navigate={navigate} plan={track} status={status} progress={progress} update={updateProgress}
+      setDemo={setDemo} notify={notify} edit={() => {
       navigate('/simulation')
       if (track) updatePlan(track)
     }} />}
+    {demo && <div className="report track-page menu-overlay"><Demo name={person.name} close={() => setDemo(false)} finish={completeDemo} /></div>}
+    {privacy && <Privacy confirm={privacy === 'confirm'} reset={reset} close={() => setPrivacy(null)} />}
     {toast && <div className="toast" role="status">{toast.message}</div>}
   </div>
 }

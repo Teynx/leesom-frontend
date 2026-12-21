@@ -5,7 +5,7 @@ import { forecast, roadmap, won } from '../simulation/forecast'
 import { activities } from './activities'
 import { joinTeam, saveRecord, scheduleTask } from './progress'
 import { ActivityDetail, Recommendations, ActivityHistory, Costs } from './ActivityViews'
-import { Demo, GrowthResult } from './Dialogs'
+import { GrowthResult } from './Dialogs'
 import { readDemo, saveDemo } from '../lib/demo'
 import Condition from './Condition'
 import { moodHistory } from './management'
@@ -117,11 +117,17 @@ function Roadmap({ recorded, plan, status, progress, open, focusMonth }) {
   </>
 }
 
-export default function Track({ query, person, caption, navigate, plan, edit, progress, update, status, notify, demo, setDemo, completeDemo }) {
-  const moodKey = 'condition.' + plan?.period
+export default function Track({ practice, query, person, caption, navigate, plan, edit, progress, update, status, notify, setDemo }) {
+  const moodKey = (practice ? 'practiceCondition.' : 'condition.') + plan?.period
   const [history, setHistory] = useState(() => readDemo(moodKey, {}, moodHistory))
-  const [tab, setTab] = useState(query.get('tab') === 'costs' ? tabs[3] : tabs[0])
-  const [dialog, setDialog] = useState(plan && query.has('condition') ? {view:'condition'} : null)
+  const [tab, setTab] = useState(tabs[{costs:3, history:2}[query.get('tab')] ?? 0])
+  const [dialog, setDialog] = useState(() => {
+    if (!plan) return null
+    if (query.has('condition')) return {view:'condition'}
+    if (query.has('team') && progress.team) return {view:'team'}
+    if (query.get('task') === 'toeic' && plan.period >= 2) return {view:'detail',id:'toeic'}
+    return null
+  })
   const [focusMonth, setFocusMonth] = useState(null)
   const open = (view, id) => setDialog({ view, id })
   const close = () => setDialog(null)
@@ -187,6 +193,5 @@ export default function Track({ query, person, caption, navigate, plan, edit, pr
       back={() => showMonth(status.tasks.find(item => item.id === 'contest').month)} />}
     {dialog?.view === 'record' && <ActivityRecord id={id} month={month} team={progress.team} record={task?.record} save={complete} close={close} />}
     {dialog?.view === 'result' && <GrowthResult explore={() => navigate('/companies', { activity: id })} id={id} before={dialog.before} after={status} close={close} />}
-    {demo && <Demo close={() => setDemo(false)} finish={completeDemo} />}
   </main>
 }
