@@ -67,14 +67,15 @@ function Education({ field, profile:p, patch }) {
 
 const blank = { type:'공모전',name:'',start:'',end:'',role:'',summary:'',achievement:'',tools:'' }
 
-function Experiences({ rows, change, draft, setDraft }) {
+function Experiences({ tags, rows, change, draft, setDraft }) {
   const { item, index } = draft ?? {}
   const patch = update => setDraft({ index, item:{...item,...update} })
-  const field = (key,label,options) => <Field label={label} value={item[key]} change={v => patch({ [key]:v })} {...options} />
+  const field = (key,label,options) => <Field label={label} value={item[key] ?? ''} change={v => patch({ [key]:v })} {...options} />
   return <>
     {rows.map((r,i) => <div className="profile-experience" key={i}>
       <small>{r.type} · {r.start} ~ {r.end}</small>
       <h3>{r.name}</h3><p>{r.summary}</p>
+      {tags && <small>{r.tags?.join(' · ') || '수정에서 직접 수행한 항목을 선택해 주세요.'}</small>}
       <div className="track-links">
         <button className="text-action" onClick={() => setDraft({ item:r, index:i })}>수정</button>
         <button className="text-action" onClick={() => { change(rows.filter((_,j) => j !== i)); setDraft(null) }}>삭제</button>
@@ -86,6 +87,15 @@ function Experiences({ rows, change, draft, setDraft }) {
       {field('name',item.type + ' 활동명')}
       <div className="profile-pair">{field('start','시작 월',{type:'month'})}{field('end','종료 월',{type:'month',min:item.start})}</div>
       {field('role','담당 역할')}{field('summary','활동 내용',{area:true})}
+      {tags && <>
+        <strong>직접 수행한 항목</strong>
+        <div className="company-chips">{tags.map(tag => {
+          const selected = item.tags ?? []
+          return <button key={tag} aria-pressed={selected.includes(tag)} onClick={() => patch({
+            tags: selected.includes(tag) ? selected.filter(t => t !== tag) : [...selected, tag],
+          })}>{tag}</button>
+        })}</div>
+      </>}
       {field('achievement','주요 성과 (선택)')}{field('tools','사용 도구 (선택)')}
       <div className="track-links">
         <button className="text-action" disabled={![item.name,item.role,item.summary,item.start,item.end].every(v => v.trim()) || item.start > item.end}
@@ -120,13 +130,13 @@ function Goals({ field, profile, patch }) {
   </>
 }
 
-export function ProfileFields({ step, profile: p, save, draft, setDraft, analyze }) {
+export function ProfileFields({ step, profile: p, save, draft, setDraft, analyze, tags }) {
   const patch = values => save({ ...p, ...values })
   const field = (key,label,options) => <Field label={label} name={key} value={p[key]} change={v => patch({[key]:v})} {...options} />
   return <div className="profile-fields">
     {step === 0 && <Basic field={field} profile={p} patch={patch} analyze={analyze} />}
     {step === 1 && <Education field={field} profile={p} patch={patch} />}
-    {step === 2 && <Experiences rows={p.experiences} change={experiences => patch({ experiences })} draft={draft} setDraft={setDraft} />}
+    {step === 2 && <Experiences tags={tags} rows={p.experiences} change={experiences => patch({ experiences })} draft={draft} setDraft={setDraft} />}
     {step === 3 && <Goals field={field} profile={p} patch={patch} />}
   </div>
 }

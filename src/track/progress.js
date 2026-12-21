@@ -1,3 +1,4 @@
+import { demoKey } from '../lib/demo.js'
 import { initial } from '../report/data.js'
 import { roadmap } from '../simulation/forecast.js'
 import { activities, recommendations } from './activities.js'
@@ -98,7 +99,7 @@ export function finishDemo(progress) {
 const storageKey = (period, practice) => `naeipfit.${practice ? 'practiceProgress' : 'progress'}.v1.${period}`
 export function writeProgress(period, progress, practice = false) {
   try {
-    localStorage.setItem(storageKey(period, practice), JSON.stringify(progress))
+    localStorage.setItem(demoKey(storageKey(period, practice)), JSON.stringify(progress))
     return true
   } catch {
     return false
@@ -114,7 +115,7 @@ function isRecord(record) {
 export function readProgress(period, practice = false) {
   const progress = emptyProgress()
   try {
-    const saved = JSON.parse(localStorage.getItem(storageKey(period, practice)))
+    const saved = JSON.parse(localStorage.getItem(demoKey(storageKey(period, practice))))
     if (!saved) return progress
     for (const [id, month] of Object.entries(saved.schedule ?? {})) {
       if (Object.hasOwn(activities, id) && Number.isInteger(month) && month > 0 && month <= period) {

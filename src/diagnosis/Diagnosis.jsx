@@ -64,8 +64,8 @@ function Skills({ profile: p, skills, completed }) {
   </Section>
 }
 
-function Readiness({ profile, caption, navigate }) {
-  const { score, items, priorities } = profileReport(profile)
+function Readiness({ profile, caption, navigate, report }) {
+  const { score, items, priorities } = report ?? profileReport(profile)
   const job = profile.quick?.job ?? profile.job
   return <main className="report fit-page diagnosis">
     <div className="page-title">

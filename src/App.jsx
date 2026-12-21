@@ -9,14 +9,15 @@ import { useAlerts } from './shared/useAlerts'
 import { Alerts, DemoMenu } from './shared/Menu'
 import Onboarding from './profile/Onboarding'
 import Profile from './profile/Profile'
-import { blankProfile, identity, isProfile } from './profile/model'
+import { identity, isProfile } from './profile/model'
 import { sample } from './profile/sample'
 import Companies from './companies/Companies'
 import { catalog, favorites } from './companies/catalog'
-import { readDemo, saveDemo } from './lib/demo'
+import { readDemo, saveDemo, selectDemoAccount } from './lib/demo'
 import { draftKey, generate, material } from './documents/generate'
 import Documents from './documents/Documents'
-import { isQuick } from './diagnosis/quick'
+import { createApi } from './lib/supabase'
+import AccountPages from './account/AccountPages'
 import { profileReport } from './diagnosis/profileReport'
 import Diagnosis from './diagnosis/Diagnosis'
 import './shared/fit.css'
@@ -57,7 +58,7 @@ const groups = [
   ['취업 지원', [[Files, '지원 서류']]],
 ]
 
-function Sidebar({ open, close, notify, path, navigate, track, status }) {
+function Sidebar({ account, open, close, notify, path, navigate, track, status }) {
   return <>
     {open && <button className="backdrop" aria-label="메뉴 닫기" onClick={close} />}
     <aside className={open ? 'sidebar open' : 'sidebar'}>
@@ -89,7 +90,7 @@ function Sidebar({ open, close, notify, path, navigate, track, status }) {
         </div>)}
       </nav>
       <div className="sidebar-bottom">
-        {path === '/report' ? <section className="track">
+        {!account && path === '/report' ? <section className="track">
           <h2><Sprout size={18} />나의 성장 트랙</h2>
           <p>마케팅 · 6개월 과정</p>
           <div><span />100%</div>
@@ -100,7 +101,7 @@ function Sidebar({ open, close, notify, path, navigate, track, status }) {
   </>
 }
 
-function Header({ person, openSidebar, title, action, navigate, practice, alerts }) {
+function Header({ person, openSidebar, title, action, navigate, practice, alerts, example = false }) {
   const [popup, setPopup] = useState(null)
   const choose = fn => { setPopup(null); fn() }
   const toggle = name => setPopup(value => value === name ? null : name)
@@ -123,8 +124,8 @@ function Header({ person, openSidebar, title, action, navigate, practice, alerts
       <button className="mobile" aria-label="메뉴 열기" onClick={openSidebar}><Menu /></button>
       <div className="breadcrumb">{groups.find(([, items]) => items.some(([, label]) => label === title))[0]}<ChevronRight size={15} /><strong>{title}</strong></div>
       <div className="account">
-        <button aria-label="알림" aria-expanded={popup === 'alerts'} className={alerts.unread ? 'bell unread' : 'bell'}
-          onClick={() => toggle('alerts')}><Bell size={21} /></button>
+        {alerts && <button aria-label="알림" aria-expanded={popup === 'alerts'} className={alerts.unread ? 'bell unread' : 'bell'}
+          onClick={() => toggle('alerts')}><Bell size={21} /></button>}
         <button className="profile" aria-expanded={popup === 'user'} onClick={() => toggle('user')}>
           <img src="/avatar.svg" alt="" width="34" height="34" />{person.name || '내 프로필'}<ChevronDown size={16} />
         </button>
@@ -134,7 +135,10 @@ function Header({ person, openSidebar, title, action, navigate, practice, alerts
             : <div className="menu-items">
               <strong>{person.name || '내 프로필'}</strong><p>{person.school} {person.major}</p><p>{person.job}</p>
               <button onClick={() => choose(() => navigate('/profile'))}>프로필 수정<ChevronRight size={15} /></button>
-              <button onClick={() => setPopup('demo')}>단계 이동<ChevronRight size={15} /></button>
+              {example ? <>
+                <button onClick={() => choose(() => action('account'))}>내 계정으로 돌아가기<ChevronRight size={15} /></button>
+                <button onClick={() => setPopup('demo')}>단계 이동<ChevronRight size={15} /></button>
+              </> : <button onClick={() => choose(() => action('example'))}>예시 화면 보기<ChevronRight size={15} /></button>}
               <button onClick={() => choose(() => action('logout'))}>로그아웃<ChevronRight size={15} /></button>
             </div>}
         </div>}
@@ -144,35 +148,96 @@ function Header({ person, openSidebar, title, action, navigate, practice, alerts
 }
 
 export default function App() {
+  const [me, setMe] = useState(null)
+  const [example, setExample] = useState(false)
+  const [leaving, setLeaving] = useState(false)
+  const [error, setError] = useState('')
+  function leave() {
+    setMe(null)
+    setExample(false)
+    window.history.replaceState(null, '', '/')
+  }
+  const [api] = useState(() => {
+    let storage
+    try { storage = window.sessionStorage } catch { /* 메모리 세션 */ }
+    return createApi({ storage, expired: leave })
+  })
+  const [loading, setLoading] = useState(api.hasSession)
+  useEffect(() => {
+    if (!loading) return
+    let active = true
+    api.call('me').then(data => { if (active) setMe(data) })
+      .catch(e => { if (active && e.status !== 401) setError(e.message) })
+      .finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [api, loading])
+
+  async function action(key) {
+    if (key === 'logout') {
+      setLeaving(true)
+      try { await api.logout() }
+      catch { setError('이 탭에서 로그아웃했어요. 서버의 세션 종료 여부는 확인하지 못했어요.') }
+      leave()
+      setLeaving(false)
+      return
+    }
+    window.history.replaceState(null, '', '/diagnosis')
+    if (key === 'example') selectDemoAccount(me.user_id)
+    setExample(key === 'example')
+    window.scrollTo({ top: 0 })
+  }
+
+  if (loading || leaving || error) return <div className="report-page onboarding"><main className="first-visit fit-page">
+    <div className="visit-body" role="status">{error ? <div>{error}
+      <button className="visit-primary" onClick={() => { setError(''); setLoading(api.hasSession()) }}>
+        {api.hasSession() ? '다시 시도' : '첫 화면으로'}</button>
+    </div> : leaving ? '로그아웃하고 있어요.' : '저장한 기록을 불러오고 있어요.'}</div>
+  </main></div>
+  if (!me) return <div className="report-page onboarding"><Onboarding api={api} enter={data => {
+    window.history.replaceState(null, '', '/diagnosis')
+    window.scrollTo({ top: 0 })
+    setMe(data)
+  }} /></div>
+  if (example) return <DemoWorkspace accountAction={action} />
+  return <AccountWorkspace api={api} me={me} setMe={setMe} action={action} />
+}
+
+function AccountWorkspace({ api, me, setMe, action }) {
+  const [path, setPath] = useState(currentPath)
+  const [query, setQuery] = useState(() => new URLSearchParams(window.location.search))
+  const [menu, setMenu] = useState(false)
+  function sync() {
+    setPath(currentPath())
+    setQuery(new URLSearchParams(window.location.search))
+    setMenu(false)
+  }
+  useEffect(() => {
+    window.addEventListener('popstate', sync)
+    return () => window.removeEventListener('popstate', sync)
+  }, [])
+  useEffect(() => { document.title = pages[path] + ' · 내잎핏' }, [path])
+  function navigate(next, params) {
+    const search = new URLSearchParams(params)
+    window.history.pushState(null, '', next + (search.size ? '?' + search : ''))
+    sync()
+    window.scrollTo({ top: 0 })
+  }
+  return <div className="report-page" onKeyDown={e => { if (e.key === 'Escape') setMenu(false) }}>
+    <Sidebar account path={path} navigate={navigate} open={menu} close={() => setMenu(false)} />
+    <Header key={path} navigate={navigate} action={action} person={me.profile ?? me.quick ?? {}} title={pages[path]} openSidebar={() => setMenu(true)} />
+    <AccountPages api={api} me={me} setMe={setMe} path={path} title={pages[path]} navigate={navigate} query={query} />
+  </div>
+}
+
+function DemoWorkspace({ accountAction }) {
   const [path, setPath] = useState(currentPath)
   const [query, setQuery] = useState(() => new URLSearchParams(window.location.search))
   const [profile, setProfile] = useState(() => readDemo('profile', null, isProfile))
-  const [loggedIn, setLoggedIn] = useState(() => Boolean(profile && readDemo('signedIn', false) === true))
   const person = profile ?? sample
   const caption = identity(person)
   function saveProfile(next) {
     setProfile(next)
     saveDemo('profile', next, notify)
-  }
-  function login(next) {
-    window.history.replaceState(null, '', '/diagnosis')
-    setQuery(new URLSearchParams())
-    setPath('/diagnosis')
-    setLoggedIn(true)
-    setToast(null)
-    if (next !== profile) saveProfile(next)
-    saveDemo('signedIn', true, notify)
-    window.scrollTo({ top: 0 })
-  }
-  function signup(quick) {
-    if (!isQuick(quick)) return
-    const base = profile?.readiness ? profile : blankProfile
-    const next = { ...base, job: quick.job, readiness: true, quick,
-      skills: [...new Set([...base.skills, ...quick.skills])] }
-    login(next)
-    if (base === blankProfile) updatePlan(defaultPlan)
-    const { score, items } = profileReport(next)
-    saveDemo('diagnosis', { score, items }, notify)
   }
   function finishProfile({ period, hours, budget, quick, ...fields }) {
     updatePlan({ period, hours, budget })
@@ -233,8 +298,8 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    if (loggedIn) document.title = `${pages[path]} · 내잎핏`
-  }, [path, loggedIn])
+    document.title = `${pages[path]} · 예시 · 내잎핏`
+  }, [path])
 
   function navigate(next, params = {}) {
     if (!pages[next]) return notify()
@@ -267,13 +332,7 @@ export default function App() {
   }
 
   function action(key) {
-    if (key === 'logout') {
-      saveDemo('signedIn', false, notify)
-      setLoggedIn(false)
-      window.history.replaceState(null, '', '/')
-      window.scrollTo({ top: 0 })
-      return
-    }
+    if (key === 'logout' || key === 'account') return accountAction(key)
     if (key === 'finish') return setDemo(true)
     if (key === 'sample') {
       saveProfile(sample)
@@ -310,14 +369,11 @@ export default function App() {
     return () => clearTimeout(timer)
   }, [toast])
 
-  if (!loggedIn) return <div className="report-page onboarding">
-    <Onboarding signup={signup} returning={!!profile?.readiness} login={() => login(profile ?? sample)} />
-    {toast && <div className="toast" role="status">{toast.message}</div>}
-  </div>
-
   return <div className="report-page" onKeyDown={event => { if (event.key === 'Escape') setMenu(false) }}>
     <Sidebar path={path} navigate={navigate} track={track} status={status} open={menu} close={() => setMenu(false)} notify={notify} />
-    <Header key={path} practice={practice} alerts={alerts} navigate={navigate} action={action} person={person} title={pages[path]} openSidebar={() => setMenu(true)} />
+    <Header key={path} example practice={practice} alerts={alerts} navigate={navigate} action={action} person={person} title={pages[path]} openSidebar={() => setMenu(true)} />
+    <div className="example-notice">예시 화면 · 변경 사항은 이 브라우저에만 저장돼요.
+      <button className="text-action" onClick={() => accountAction('account')}>내 계정으로 돌아가기</button></div>
     {path === '/profile' && <Profile key={query.toString()} profile={profile} save={saveProfile} finish={finishProfile} returning={query.has('returnTo')} notify={notify} />}
     {path === '/diagnosis' && <Diagnosis key={String(practice)} profile={person} caption={caption} list={list} status={status} navigate={navigate} analyze={query.has('analyze')} notify={notify} />}
     {path === '/companies' && <Companies key={query.toString()} caption={caption} list={list} selected={selected} score={status?.score ?? 68}

@@ -61,7 +61,7 @@
   animation: visit-fade .3s ease-out;
 }
 .visit-intro h1 em { color: var(--green); font-weight: inherit; }
-.visit-primary, .visit-mobile, .first-visit .job-control input[name=job], .visit-provider {
+.visit-primary, .visit-mobile, .first-visit .job-control input[name=job] {
   width: 100%;
   min-height: 60px;
   padding: 12px 20px;
@@ -164,10 +164,8 @@ body:has(.visit-dialog[open]) { overflow: hidden; }
 .visit-dialog .section-heading { margin-bottom: 20px; }
 .visit-dialog .section-heading button { width: 36px; height: 36px; }
 .visit-dialog p { margin-bottom: 16px; }
-.visit-provider { min-height: 52px; border: 1px solid var(--rule); font-size: 16px; font-weight: 600; }
-.visit-provider + .visit-provider { margin-top: 10px; }
-.visit-provider:first-of-type { background: #fee500; border-color: transparent; color: #251e13; }
-.visit-provider:hover { border-color: var(--text); }
+.visit-dialog code { user-select: all; overflow-wrap: anywhere; }
+.visit-dialog [role=alert] { color: #a53621; margin: 0; }
 .visit-picker form input[aria-label] { font-size: 16px; width: 100%; height: 48px; padding: 12px; }
 .visit-picker div > button { font-size: 16px; min-height: 52px; }
 .visit-picker .section-heading button { min-height: 36px; border: 0; }

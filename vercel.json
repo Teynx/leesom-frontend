@@ -1,0 +1,5 @@
+{
+  "rewrites": [
+    { "source": "/:page(profile|diagnosis|companies|simulation|track|report|documents)", "destination": "/index.html" }
+  ]
+}

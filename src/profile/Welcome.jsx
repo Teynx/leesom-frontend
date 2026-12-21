@@ -35,7 +35,7 @@ function JobPicker({ value, change, close }) {
   if (term && !choices.includes(term)) choices.push(term)
   return <Panel title="희망 직무" className="visit-dialog visit-picker" close={close}>
     <form onSubmit={event => { event.preventDefault(); if (term) change(term) }}>
-      <input aria-label="직무 검색 또는 직접 입력" placeholder="검색 또는 직접 입력" value={query}
+      <input aria-label="직무 검색 또는 직접 입력" maxLength={150} placeholder="검색 또는 직접 입력" value={query}
         onChange={event => setQuery(event.target.value)} />
     </form>
     <div>{choices.map(job => <button key={job} aria-pressed={job === value} onClick={() => change(job)}>
@@ -59,6 +59,7 @@ export default function Welcome({ job, start, paused }) {
   }
   function submit(event) {
     event.preventDefault()
+    if (value.trim().length > 150) return setError('직무는 150자 이내로 입력해 주세요.')
     if (value.trim()) return start(value.trim())
     if (window.matchMedia('(max-width: 680px)').matches) return setPicker(true)
     setError('희망 직무를 선택하거나 입력해 주세요.')

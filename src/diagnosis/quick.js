@@ -25,7 +25,7 @@ export function isQuick(q) {
     Number.isInteger(q.portfolio) && !!portfolioLabels[q.portfolio]
 }
 
-export function quickReport(q) {
+export function quickReport(q, report) {
   const items = [
     { label: '직무 경험', max: 25, points: [0, 10, 20, 25][q.experience],
       detail: '관련 경험 ' + (q.experience ? experienceLabels[q.experience] : '없음'),
@@ -43,7 +43,10 @@ export function quickReport(q) {
       detail: portfolioLabels[q.portfolio],
       tip: '대표 작업 하나를 골라 목표, 내 역할, 결과가 한눈에 보이도록 정리해 보세요.' },
   ]
+  if (report) {
+    for (const item of items) Object.assign(item, report.items.find(row => row.label === item.label))
+  }
   const priorities = items.filter(item => item.points < item.max)
     .sort((a, b) => (b.max - b.points) - (a.max - a.points))
-  return { score: items.reduce((sum, item) => sum + item.points, 0), items, priorities }
+  return { score: report?.score ?? items.reduce((sum, item) => sum + item.points, 0), items, priorities }
 }

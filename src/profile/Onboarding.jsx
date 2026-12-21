@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react'
-import { Panel, Score } from '../track/Dialogs'
+import AccountForm from '../account/AccountForm'
+import { Score } from '../track/Dialogs'
 import { credentials, experienceLabels, outcomeLabels, portfolioLabels, quickReport, skillsFor } from '../diagnosis/quick'
 import ReportRows from '../diagnosis/ReportRows'
 import Welcome from './Welcome'
@@ -53,8 +54,24 @@ function Question({ question, answers, choose, next, back }) {
   </section>
 }
 
-function Result({ answers, signup, returning }) {
-  const { score, items, priorities } = quickReport(responses(answers))
+function Preview({ api, answers, signup, back }) {
+  const [report, setReport] = useState(null)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    let active = true
+    const timer = setTimeout(() => {
+      api.preview(responses(answers)).then(result => { if (active) setReport(result) })
+        .catch(e => { if (active) setError(e.message) })
+    }, 0)
+    return () => { active = false; clearTimeout(timer) }
+  }, [api, answers])
+  if (error) return <div role="alert">{error}<button className="visit-primary" onClick={back}>이전으로</button></div>
+  if (!report) return <p role="status">진단 결과를 계산하고 있어요.</p>
+  return <Result answers={answers} signup={signup} report={report} />
+}
+
+function Result({ answers, signup, report }) {
+  const { score, items, priorities } = quickReport(responses(answers), report)
   const first = priorities[0]
   const second = priorities[1] ?? items.find(item => item !== first)
   return <section className="visit-result">
@@ -68,22 +85,12 @@ function Result({ answers, signup, returning }) {
     <ReportRows items={first ? [first, second] : items.slice(0, 2)} />
     <p>{first ? <><em>{first.label}</em>에서 {first.max - first.points}점을 더 채울 수 있어요.</> : '모든 항목에서 만점을 받았어요.'}</p>
     <button className="visit-primary" onClick={signup}>
-      {returning ? '로그인하고 전체 결과 보기' : '가입하고 전체 결과 보기'}<ArrowRight size={18} />
+      가입하고 전체 결과 보기<ArrowRight size={18} />
     </button>
   </section>
 }
 
-function Account({ returning, signup, proceed, close }) {
-  const title = signup ? '전체 결과 보기' : '로그인'
-  return <Panel title={title} className="visit-dialog" close={close}>
-    {signup && returning && <p>저장한 프로필에 이번 진단을 반영해요.</p>}
-    {signup && !returning ? ['카카오', 'Google', '이메일'].map(provider =>
-      <button key={provider} className="visit-provider" onClick={proceed}>{provider}로 계속하기</button>) :
-      <button className="visit-primary" onClick={proceed}>{returning ? '내 계정으로 계속하기' : '바로 시작하기'}</button>}
-  </Panel>
-}
-
-export default function Onboarding({ signup, returning, login }) {
+export default function Onboarding({ api, enter }) {
   const [page, setPage] = useState(0)
   const [answers, setAnswers] = useState(initial)
   const [modal, setModal] = useState(null)
@@ -105,11 +112,6 @@ export default function Onboarding({ signup, returning, login }) {
     if (!question.multiple) setPage(next.experience === 0 && page === 1 ? 3 : page + 1)
   }
 
-  function finish() {
-    if (modal === 'login') return login()
-    signup(responses(answers))
-  }
-
   return <main className="first-visit fit-page">
     <div className="visit-top">
       <div className="brand"><img src="/favicon.svg" alt="" width="32" height="32" />내잎핏</div>
@@ -123,8 +125,8 @@ export default function Onboarding({ signup, returning, login }) {
         setPage(1)
       }} /> : question ? <Question key={question.key} question={question} answers={answers} choose={choose}
         back={() => setPage(page === 3 && !answers.experience ? 1 : page - 1)} next={() => setPage(page + 1)} /> :
-        <Result answers={answers} returning={returning} signup={() => setModal('signup')} />}
+        <Preview api={api} answers={answers} back={() => setPage(5)} signup={() => setModal('signup')} />}
     </div>
-    {modal && <Account returning={returning} signup={modal === 'signup'} close={() => setModal(null)} proceed={finish} />}
+    {modal && <AccountForm api={api} quick={modal === 'signup' ? responses(answers) : null} close={() => setModal(null)} enter={enter} />}
   </main>
 }

@@ -7,7 +7,7 @@ import { blankProfile, completion, labels } from './model'
 import { sample } from './sample'
 import './profile.css'
 
-export default function Profile({ profile, save, finish, returning, notify }) {
+export default function Profile({ profile, save, finish, returning, notify, tags, busy }) {
   const [step,setStep] = useState(0)
   const [draft,setDraft] = useState(null)
   const [loading,setLoading] = useState(false)
@@ -32,19 +32,20 @@ export default function Profile({ profile, save, finish, returning, notify }) {
   return <main className="report fit-page profile-page">
     <div className="page-title">
       <h1>내 프로필</h1>
-      <div className="actions"><button onClick={start}>{returning ? '저장하고 서류로 돌아가기' : 'AI 취업 진단 시작'}<ArrowRight size={16} /></button></div>
+      <div className="actions"><button disabled={busy} onClick={start}>{returning ? '저장하고 서류로 돌아가기' : 'AI 취업 진단 시작'}<ArrowRight size={16} /></button></div>
     </div>
     <div className="report-grid">
       <Section title={labels[step]} extra={<small>{step+1} / 4단계</small>}>
         <div className="switch">{labels.map((label,i) => <button key={label} aria-pressed={step === i} onClick={() => setStep(i)}>{label}</button>)}</div>
-        <ProfileFields step={step} profile={p} save={save} draft={draft} setDraft={setDraft} analyze={() => setLoading(true)} />
+        <ProfileFields tags={tags} step={step} profile={p} save={save} draft={draft} setDraft={setDraft} analyze={() => setLoading(true)} />
         <div className="actions track-buttons">
           {step > 0 && <button className="secondary" onClick={() => setStep(step-1)}>이전 단계</button>}
           {step < 3 ? <button onClick={() => setStep(step+1)}>다음 단계<ArrowRight size={16} /></button>
-            : <button onClick={start}>{returning ? '저장하고 돌아가기' : 'AI 취업 진단 시작'}</button>}
+            : <button disabled={busy} onClick={start}>{returning ? '저장하고 돌아가기' : 'AI 취업 진단 시작'}</button>}
         </div>
       </Section>
       <Section title="프로필 완성도" className="evaluation">
+        {tags && <p>진단을 시작하면 이 프로필이 계정에 저장돼요. 활동 경험에서 직접 수행한 항목을 선택해 주세요.</p>}
         <div className="reading"><strong>{percent}<small>%</small></strong>
           <button className="text-action" onClick={fill}>예시 프로필 불러오기<ArrowRight size={16} /></button>
         </div>
