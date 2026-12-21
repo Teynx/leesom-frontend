@@ -35,9 +35,11 @@ export default function Condition({ plan, status, history, save, close }) {
     <div className="actions track-buttons">{result ? <>
       <button className="track-secondary" onClick={() => setResult(false)}>기록 수정</button>
       <button onClick={close}>확인</button>
-    </> : <button onClick={() => {
-      setWarning(!save({ ...history, [month]:answers }))
-      setResult(true)
+    </> : <button onClick={async () => {
+      const ok = await save({ ...history, [month]:answers })
+      setWarning(!ok)
+      if (ok) setResult(true)
+      else close()
     }}>기록 완료</button>}</div>
   </Panel>
 }

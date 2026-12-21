@@ -7,6 +7,17 @@ export const requirements = [
   ['어학 역량', 65, [0,1,2]], ['콘텐츠 기획', 70, [1,2,3]], ['디자인 도구', 60, [0,3]],
 ]
 export function demand(selected, score) {
+  if (selected[0]?.id) {
+    const rows = new Map()
+    for (const c of selected) for (const skill of new Set(c.jobs.flatMap(j=>Object.values(j.requirements).flat()))) {
+      const row = rows.get(skill) ?? { skill, count:0, current:0 }
+      row.count++
+      row.current = Math.max(row.current,...c.jobs.flatMap(j=>j.fit?.evidence.filter(e=>e.tag===skill).map(e=>100*e.value) ?? []))
+      rows.set(skill,row)
+    }
+    return Array.from(rows.values(),r=>({ ...r,ratio:Math.round(100*r.count/selected.length),
+      priority:r.current===100 ? '낮음' : r.count===selected.length ? '매우 높음' : '보통' })).sort((a,b)=>b.ratio-a.ratio)
+  }
   return requirements.map(([skill, start, groups]) => {
     const ratio = Math.round(selected.filter(c => groups.includes(c.group)).length * 100 / selected.length) || 0
     const current = Math.min(100, start + Math.round((score - 68) * (start < 50 ? 2.4 : 1)))
@@ -22,7 +33,7 @@ export function projectedFit(company, frame) {
 }
 
 export function matches(c, filters, keyword, job) {
-  const text = [c.name, c.job, job, ...c.focus, ...tags[c.group]].join('').toLowerCase().replaceAll(' ', '')
+  const text = [c.name, c.job, job, ...c.focus, ...(c.id ? [c.product,...c.jobs.map(j=>j.title)] : tags[c.group])].join('').toLowerCase().replaceAll(' ', '')
   return text.includes(keyword.toLowerCase().replaceAll(' ', '')) &&
     Object.entries(filters).every(([key, value]) => !value || (key === 'level' ? level(c.fit) : c[key]) === value)
 }

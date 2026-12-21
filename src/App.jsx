@@ -1,9 +1,10 @@
 import { ErrorBoundary, ErrorState, Spinner } from './shared/feedback'
 import { useEffect, useState } from 'react'
 import {
-  Building2, ChartNoAxesColumn, ChartPie, ChartSpline, ChevronDown,
-  ChevronRight, Files, Menu, Route, UserRound, X,
+  Bell, Building2, ChartNoAxesColumn, ChartPie, ChartSpline, Check, ChevronDown,
+  ChevronRight, Files, Menu, Route, Sprout, UserRound, X,
 } from 'lucide-react'
+import { Alerts, DemoMenu } from './shared/Menu'
 import './report/charts.css'
 import './report/report.css'
 import './shared/menu.css'
@@ -28,13 +29,23 @@ function currentPath() {
   return Object.hasOwn(pages, path) ? path : '/diagnosis'
 }
 
+function TrackStatus({ plan, status: { done, total, percent } }) {
+  const background = percent ? `linear-gradient(to right, var(--green) ${percent}%, var(--line) ${percent}%)` : 'var(--line)'
+  return <section className="track">
+    <h2>나의 성장 트랙</h2>
+    <p>{plan.job} · {plan.period}개월 과정</p>
+    <div><span style={{ background }} />{percent}%</div>
+    <small>{total}개 중 {done}개 활동 완료</small>
+  </section>
+}
+
 const groups = [
   ['취업 준비', [[UserRound, '내 프로필'], [ChartNoAxesColumn, 'AI 취업 진단'], [Building2, '기업 탐색']]],
   ['성장 관리', [[ChartSpline, '성장 시뮬레이션'], [Route, '나의 성장 트랙'], [ChartPie, '성장 리포트']]],
   ['취업 지원', [[Files, '지원 서류']]],
 ]
 
-function Sidebar({ open, close, path, navigate }) {
+export function Sidebar({ open, close, notify, path, navigate, track, status }) {
   return <>
     {open && <button className="backdrop" aria-label="메뉴 닫기" onClick={close} />}
     <aside className={open ? 'sidebar open' : 'sidebar'}>
@@ -57,25 +68,35 @@ function Sidebar({ open, close, path, navigate }) {
               onClick={() => {
                 close()
                 if (current) window.scrollTo({ top: 0 })
-                else navigate(destination)
+                else if (destination) navigate(destination)
+                else notify()
               }}>
               <Icon size={20} />{label}
             </button>
           })}
         </div>)}
       </nav>
+      <div className="sidebar-bottom">
+        {path === '/report' && track?.example ? <section className="track">
+          <h2><Sprout size={18} />나의 성장 트랙</h2>
+          <p>마케팅 · 6개월 과정</p>
+          <div><span />100%</div>
+          <small><Check size={14} />9개 중 9개 활동 완료</small>
+        </section> : track && <TrackStatus plan={track} status={status} />}
+      </div>
     </aside>
   </>
 }
 
-function Header({ person, openSidebar, title, logout, navigate }) {
-  const [open, setOpen] = useState(false)
-  const choose = fn => { setOpen(false); fn() }
+export function Header({ person, openSidebar, title, action, navigate, practice, alerts }) {
+  const [popup, setPopup] = useState(null)
+  const choose = fn => { setPopup(null); fn() }
+  const toggle = name => setPopup(value => value === name ? null : name)
 
   useEffect(() => {
-    if (!open) return
+    if (!popup) return
     function dismiss(event) {
-      if (!event.target.closest('.account') || event.key === 'Escape') setOpen(false)
+      if (!event.target.closest('.account') || event.key === 'Escape') setPopup(null)
     }
     document.addEventListener('pointerdown', dismiss)
     document.addEventListener('keydown', dismiss)
@@ -83,22 +104,27 @@ function Header({ person, openSidebar, title, logout, navigate }) {
       document.removeEventListener('pointerdown', dismiss)
       document.removeEventListener('keydown', dismiss)
     }
-  }, [open])
+  }, [popup])
 
   return <header>
     <div className="header-inner">
       <button className="mobile" aria-label="메뉴 열기" onClick={openSidebar}><Menu /></button>
       <div className="breadcrumb">{groups.find(([, items]) => items.some(([, label]) => label === title))[0]}<ChevronRight size={15} /><strong>{title}</strong></div>
       <div className="account">
-        <button className="profile" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <button aria-label="알림" aria-expanded={popup === 'alerts'} className={alerts.unread ? 'bell unread' : 'bell'}
+          onClick={() => toggle('alerts')}><Bell size={21} /></button>
+        <button className="profile" aria-expanded={popup === 'user'} onClick={() => toggle('user')}>
           <img src="/avatar.svg" alt="" width="34" height="34" />{person.name || '내 프로필'}<ChevronDown size={16} />
         </button>
-        {open && <div className="popup">
-          <div className="menu-items">
-            <strong>{person.name || '내 프로필'}</strong><p>{person.school} {person.major}</p><p>{person.job}</p>
-            <button onClick={() => choose(() => navigate('/profile'))}>프로필 수정<ChevronRight size={15} /></button>
-            <button onClick={() => choose(logout)}>로그아웃<ChevronRight size={15} /></button>
-          </div>
+        {popup && <div className="popup">
+          {popup === 'demo' ? <DemoMenu practice={practice} select={key => choose(() => action(key))} />
+            : popup === 'alerts' ? <Alerts alerts={alerts} open={(path,params) => choose(() => navigate(path,params))} />
+            : <div className="menu-items">
+              <strong>{person.name || '내 프로필'}</strong><p>{person.school} {person.major}</p><p>{person.job}</p>
+              <button onClick={() => choose(() => navigate('/profile'))}>프로필 수정<ChevronRight size={15} /></button>
+              <button onClick={() => setPopup('demo')}>단계 이동<ChevronRight size={15} /></button>
+              <button onClick={() => choose(() => action('logout'))}>로그아웃<ChevronRight size={15} /></button>
+            </div>}
         </div>}
       </div>
     </div>
@@ -174,9 +200,8 @@ function AccountWorkspace({ api, me, setMe, logout }) {
     sync()
     window.scrollTo({ top: 0 })
   }
-  return <div className="report-page" onKeyDown={e => { if (e.key === 'Escape') setMenu(false) }}>
-    <Sidebar path={path} navigate={navigate} open={menu} close={() => setMenu(false)} />
-    <Header key={path} navigate={navigate} logout={logout} person={me.profile ?? me.quick ?? {}} title={pages[path]} openSidebar={() => setMenu(true)} />
-    <ErrorBoundary resetKey={path}><AccountPages api={api} me={me} setMe={setMe} path={path} title={pages[path]} navigate={navigate} query={query} /></ErrorBoundary>
-  </div>
+  return <ErrorBoundary resetKey={path}>
+    <AccountPages key={me.user_id} api={api} me={me} setMe={setMe} path={path} title={pages[path]} navigate={navigate}
+      query={query} logout={logout} Sidebar={Sidebar} Header={Header} open={menu} setMenu={setMenu} />
+  </ErrorBoundary>
 }

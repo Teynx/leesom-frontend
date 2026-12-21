@@ -3,7 +3,7 @@ export function experienceRows(text) {
   return text.trim().split(/\n\s*\n/).filter(Boolean).map(row => {
     const [heading, ...body] = row.split('\n')
     const [name, ...roles] = heading.split(' · ')
-    const period = /^\d{4}\.\d{2} ~ /.test(body[0]) ? body.shift() : ''
+    const period = /^\d{4}[.-]\d{2} ~ /.test(body[0]) ? body.shift() : ''
     return { name, role: roles.join(' · '), period, body }
   })
 }

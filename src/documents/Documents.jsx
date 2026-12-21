@@ -16,21 +16,24 @@ const validDrafts = value => value && Object.values(value).every(draft =>
   draft?.selected?.length && draft.selected.every(i => types[i]) &&
   keys.every(k => Array.isArray(draft[k]) && draft[k].every(item => typeof item.text === 'string')))
 
-export default function Documents({ reportExample, query, navigate, status, profile = sample, notify, interests = favorites }) {
+export default function Documents({ account, list:market, current, baseline, reportExample, query, navigate, status, profile = sample, notify, interests = favorites }) {
   const source = reportExample ? { source:'report' } : {}
-  const list = catalog(status)
-  const [name, setName] = useState(query.get('name') || interests[0] || favorites[0])
-  const [posting, setPosting] = useState(Number(query.get('job')) || 0)
+  const list = market ?? catalog(status)
+  const linked = list.find(c=>c.jobs.some(j=>j.id===query.get('job')))
+  const [name, setName] = useState(linked?.name || query.get('name') || interests[0] || favorites[0])
+  const [posting, setPosting] = useState(linked ? linked.jobs.findIndex(j=>j.id===query.get('job')) : Number(query.get('job')) || 0)
   const [selected, setSelected] = useState([0,1,2])
-  const [versions, setVersions] = useState(() => readDemo('documents', {}, validDrafts))
-  const [history, setHistory] = useState(() => readDemo('applications', [], a => Array.isArray(a) && a.every(r => Array.isArray(r?.files))))
-  const [editing, setEditing] = useState(query.has('edit'))
+  const [versions, setVersions] = useState(() => account?.versions ?? readDemo('documents', {}, validDrafts))
+  const [history, setHistory] = useState(() => account?.history ?? readDemo('applications', [], a => Array.isArray(a) && a.every(r => Array.isArray(r?.files))))
+  const [editing, setEditing] = useState(query.has('edit') || !!linked)
   const [dialog, setDialog] = useState(null)
   const [type, setType] = useState(0)
   const [change, setChange] = useState('')
-  const [receipt, setReceipt] = useState(query.has('complete') ? history.at(-1) : null)
-  const company = list.find(c => c.name === name) ?? list[0]
-  const job = company.jobs[posting] || company.jobs[0]
+  const [receipt, setReceipt] = useState(!account && query.has('complete') ? history.at(-1) : null)
+  const firm = list.find(c => c.name === name) ?? list[0]
+  const job = firm.jobs[posting] || firm.jobs[0]
+  const company = job.id ? { ...firm, job:job.title, fit:job.fit?.score ?? 0, pending:job.fit?.score == null,
+    focus:[...new Set([...Object.values(job.requirements).flat(),...firm.focus])], strategy:job.description } : firm
   const data = material(profile, status, company)
   const id = draftKey(company, job, reportExample)
   const saved = versions[id]
@@ -41,7 +44,10 @@ export default function Documents({ reportExample, query, navigate, status, prof
   function store(next, key = id, explicit = false) {
     const updated = { ...versions, [key]: next }
     setVersions(updated)
-    if (saveDemo('documents', updated, notify) && explicit) notify('저장했어요.')
+    if (account) {
+      account.cache.set(key,next)
+      if (explicit) account.persist(job,next).then(ok => { if (ok) notify('저장했어요.') })
+    } else if (saveDemo('documents', updated, notify) && explicit) notify('저장했어요.')
   }
 
   function switchTo(next, index) {
@@ -76,13 +82,14 @@ export default function Documents({ reportExample, query, navigate, status, prof
     view(chosen[0])
   }
 
-  function submit() {
-    const entry = { name: company.name, job: job.title, score: status?.score ?? initial.score,
-      companies: status?.companies ?? initial.companies, done: data.records.length,
+  async function submit() {
+    if (account && !(await account.persist(job,draft,true))) return
+    const entry = { name: company.name, job: job.title, jobId:job.id, score: current?.score ?? status?.score ?? initial.score,
+      companies: current?.companies ?? status?.companies ?? initial.companies, done: data.records.length,
       files: draft.selected.map(i => types[i]), date: new Date().toLocaleDateString('ko-KR') }
     const next = [...history, entry]
     setHistory(next)
-    saveDemo('applications', next, notify)
+    if (!account) saveDemo('applications', next, notify)
     setReceipt(entry)
     window.history.replaceState(null, '', '/documents?' + new URLSearchParams({ ...source, complete:1, name:company.name }))
     close()
@@ -91,15 +98,15 @@ export default function Documents({ reportExample, query, navigate, status, prof
 
   const selectors = <>
     <label>지원 기업<select value={company.name} onChange={e => switchTo(list.find(c => c.name === e.target.value), 0)}>
-      {list.map(c => <option key={c.name} value={c.name}>{c.name} · {c.fit}%</option>)}
+      {list.map(c => <option key={c.name} value={c.name}>{c.name} · {c.pending ? '평가 전' : c.fit+'%'}</option>)}
     </select></label>
     <label>채용 공고<select value={company.jobs.indexOf(job)} onChange={e => switchTo(company, Number(e.target.value))}>
       {company.jobs.map((j,i) => <option key={j.title} value={i}>{j.title}</option>)}
     </select></label>
   </>
 
-  return <main className="report fit-page documents">
-    {receipt ? <Receipt receipt={receipt} report={() => navigate('/report')} again={() => {
+  return <main className="report fit-page documents" inert={account?.busy || undefined}>
+    {receipt ? <Receipt baseline={baseline} receipt={receipt} report={() => navigate('/report')} again={() => {
       setReceipt(null)
       setEditing(false)
       setChange('')
@@ -131,7 +138,7 @@ export default function Documents({ reportExample, query, navigate, status, prof
             setEditing(false)
             window.history.replaceState(null, '', '/documents?' + new URLSearchParams({ ...source, name:company.name, job:posting }))
             window.scrollTo({top:0}) }}>다른 기업 서류 만들기</button>
-          <button onClick={() => setDialog('review')}>지원서 최종 검토<ArrowRight size={16} /></button>
+          <button disabled={account && history.some(h=>h.jobId===job.id)} onClick={() => setDialog('review')}>{account && history.some(h=>h.jobId===job.id) ? '지원 완료' : '지원서 최종 검토'}<ArrowRight size={16} /></button>
         </div>
       </> : <div className="report-grid">
         <Section title="활용할 수 있는 경험" extra={<small>{reportExample ? '6개월 활동 기록' : '프로필과 완료 기록 기준'}</small>}>
@@ -149,7 +156,7 @@ export default function Documents({ reportExample, query, navigate, status, prof
           <div className="doc-select">{selectors}</div>
           {interests.slice(0,4).map(n => list.find(c => c.name === n)).filter(Boolean).map(c =>
             <button className="doc-company" key={c.name} aria-pressed={company.name === c.name} onClick={() => switchTo(c, 0)}>
-              {c.name}<small>{c.job}</small><b>{c.fit}%</b></button>)}
+              {c.name}<small>{c.job}</small><b>{c.pending ? '평가 전' : c.fit+'%'}</b></button>)}
         </Section>
         <Section title="생성할 서류 선택" className="wide">
           <div className="doc-choices">{types.map((t,i) => <label className="track-consent" key={t}>
@@ -171,7 +178,7 @@ export default function Documents({ reportExample, query, navigate, status, prof
         <Steps analysis interval={525} finish={finish} labels={['기업 주요 사업 분석', '채용 공고 요구 역량 분석',
           `활동 경험 ${data.records.length}개 분석`, '직무 관련 프로젝트 선별', '기업별 맞춤 문장 구성', '제출 서류 구성']} />
       </Panel>}
-      {dialog === 'review' && <Review company={company} job={job} profile={profile} selected={draft.selected}
+      {dialog === 'review' && <Review account={account} company={company} job={job} profile={profile} selected={draft.selected}
         edit={() => navigate('/profile', { ...source, returnTo: company.name, job: posting })} preview={view} close={close} submit={submit} />}
     </>}
   </main>

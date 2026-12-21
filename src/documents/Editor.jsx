@@ -61,7 +61,7 @@ export default function Editor({ company, job, data, draft, update, type, setTyp
   return <div className="report-grid doc-grid">
     <Section title="AI 맞춤 분석" className="evaluation">
       <h3>{company.name} · {company.job}</h3>
-      <p>직무 적합도 <em>{company.fit}%</em></p>
+      <p>직무 적합도 <em>{company.pending ? '평가 전' : company.fit+'%'}</em></p>
       <p>{company.strategy}</p>
       <p className="roles"><b>강조한 역량</b>{company.focus.join(', ')}</p>
       {change && <details className="doc-change" open>

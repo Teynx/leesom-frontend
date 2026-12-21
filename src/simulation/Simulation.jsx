@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, ChevronDown } from 'lucide-react'
 import Section from '../report/Section'
 import { projectedFit } from '../companies/analysis'
-import { initial } from '../report/data'
 import { budgets, comparisonPeriods, forecast, milestones, periodLabel, recommended, weeklyHours, won } from './forecast'
 import { Comparison, Generating } from './Dialogs'
 import './simulation.css'
@@ -44,9 +43,9 @@ function Controls({ plan, update }) {
   </Section>
 }
 
-const projections = Array.from({ length: 13 }, (_, i) => forecast(i))
+const defaults = Array.from({ length: 13 }, (_, i) => forecast(i))
 
-function useAnimatedForecast(period) {
+function useAnimatedForecast(period, projections) {
   const [frame, setFrame] = useState(projections[period])
   const previous = useRef(frame)
   useEffect(() => {
@@ -59,7 +58,7 @@ function useAnimatedForecast(period) {
     function animate(now) {
       const progress = instant ? 1 : Math.min(1, Math.max(0, now - start) / 400)
       const interpolate = (a, b) => Math.round(a + (b - a) * (1 - (1 - progress) ** 3))
-      const next = { ...to, fit: to.fit.map((value, i) => interpolate(from.fit[i], value)) }
+      const next = { ...to, fit: to.fit.map((value, i) => interpolate(from.fit[i] ?? value, value)) }
       for (const key of ['score', 'rank', 'companies', 'jobs', 'cost']) {
         next[key] = interpolate(from[key], to[key])
       }
@@ -69,11 +68,11 @@ function useAnimatedForecast(period) {
     }
     id = requestAnimationFrame(animate)
     return () => cancelAnimationFrame(id)
-  }, [period])
+  }, [period, projections])
   return frame
 }
 
-function Summary({ plan, frame, result }) {
+function Summary({ plan, frame, result, initial }) {
   const remaining = plan.budget - result.cost
   const change = (amount, unit) => amount ? `+${amount}${unit}` : '–'
   return <Section title="예상 결과" className="summary sim-summary"
@@ -86,7 +85,7 @@ function Summary({ plan, frame, result }) {
       <tbody>
         <tr><th scope="row">취업 경쟁력</th><td>{initial.score}점</td><td>{frame.score}점</td>
           <td>{change(frame.score - initial.score, '점')}</td></tr>
-        <tr><th scope="row">마케팅 직무 순위</th><td>상위 {initial.rank}%</td><td>상위 {frame.rank}%</td>
+        <tr><th scope="row">직무 순위 (예상)</th><td>상위 {initial.rank}%</td><td>상위 {frame.rank}%</td>
           <td>{change(initial.rank - frame.rank, '%p')}</td></tr>
         <tr><th scope="row">추천 기업</th><td>{initial.companies}곳</td><td>{frame.companies}곳</td>
           <td>{change(frame.companies - initial.companies, '곳')}</td></tr>
@@ -97,10 +96,10 @@ function Summary({ plan, frame, result }) {
   </Section>
 }
 
-function Opportunities({ period, frame }) {
+function Opportunities({ period, frame, projections, initial }) {
   const [field, setField] = useState('companies')
   const unit = field === 'companies' ? '곳' : '건'
-  const max = projections[12][field]
+  const max = projections[12][field] || 1
   const filters = <div className="switch">
     <button aria-pressed={field === 'companies'} onClick={() => setField('companies')}>기업</button>
     <button aria-pressed={field === 'jobs'} onClick={() => setField('jobs')}>채용 공고</button>
@@ -129,36 +128,37 @@ function Fit({ frame, result, selected, navigate }) {
     extra={<div className="legend"><span>현재</span><span>예상</span></div>}>
     <div className="sim-fit">
       {!selected.length && <button className="text-action" onClick={() => navigate('/companies')}>관심 기업 선택하기<ArrowRight size={16} /></button>}
-      {selected.map(c => <div key={c.name}>
+      {selected.map((c,i) => <div key={c.name}>
         <b>{c.name}</b>
         <div>
-          {[c.start, projectedFit(c, result)].map((value, j) => <span className="pair" key={j}>
-            <span><i style={{ width: `${value}%` }} /></span>{j ? projectedFit(c, frame) : value}%
+          {[c.start, c.id ? result.fit[i] : projectedFit(c, result)].map((value, j) => <span className="pair" key={j}>
+            <span><i style={{ width: `${value}%` }} /></span>{j ? c.id ? frame.fit[i] : projectedFit(c, frame) : value}%
           </span>)}
         </div>
-        <em>+{projectedFit(c, frame) - c.start}%p</em>
+        <em>+{(c.id ? frame.fit[i] : projectedFit(c, frame)) - c.start}%p</em>
       </div>)}
     </div>
   </Section>
 }
 
-function Advice({ plan, result, apply }) {
+function Advice({ plan, result, apply, projections, initial }) {
   const target = projections[recommended]
   const shortage = result.cost - plan.budget
   return <Section title="AI 추천 기간" className="wide evaluation"
     extra={<button className="text-action" onClick={apply}>6개월 적용<ArrowRight size={16} /></button>}>
-    <p>마케팅 공모전부터 인턴까지 경험하려면 6개월을 추천해요. 주 15시간씩 준비하면
-      취업 경쟁력은 {initial.score}점에서 {target.score}점으로, 추천 기업은 {initial.companies}곳에서 {target.companies}곳으로 늘어날 것으로 예상해요.</p>
-    {plan.hours < 15 && <p>주 {plan.hours}시간이라면 데이터 분석 기초와 공모전을 먼저 준비하고 인턴 일정은 뒤로 미뤄 보세요.</p>}
+    <p>직무 공모전부터 인턴까지 경험하려면 6개월을 추천해요. 주 {plan.hours}시간씩 준비하면
+      취업 경쟁력은 {initial.score}점에서 {target.score}점으로, 예상 추천 기업은 {target.companies}곳이에요.</p>
+    {plan.hours < 15 && <p>주 {plan.hours}시간이라면 기초 실습과 공모전을 먼저 준비하고 인턴 일정은 뒤로 미뤄 보세요.</p>}
     {shortage > 0 && <p className="sim-over">{plan.period}개월 과정에는 예산보다 {won(shortage)}이 더 필요해요. 유료 강의를 무료 강의로 바꿔 보세요.</p>}
   </Section>
 }
 
-export default function Simulation({ caption, selected, navigate, plan, setPlan, createTrack }) {
+export default function Simulation({ caption, selected, navigate, plan, setPlan, createTrack, projections = defaults, busy, extra }) {
   const [dialog, setDialog] = useState(null)
   const { period } = plan
   const result = projections[period]
-  const frame = useAnimatedForecast(period)
+  const frame = useAnimatedForecast(period, projections)
+  const initial = projections[0]
   const update = changes => setPlan({ ...plan, ...changes })
   const close = () => setDialog(null)
 
@@ -167,19 +167,20 @@ export default function Simulation({ caption, selected, navigate, plan, setPlan,
       <div><h1>성장 시뮬레이션</h1><p>{caption}</p></div>
       <div className="actions">
         <button className="sim-compare" onClick={() => setDialog('compare')}>기간별 상세 비교</button>
-        <button disabled={!period} onClick={() => setDialog('generate')}>
+        <button disabled={!period || busy} onClick={() => setDialog('generate')}>
           {period ? `${period}개월 성장 트랙 생성` : '기간을 선택하세요'}<ArrowRight size={16} />
         </button>
       </div>
     </div>
     <div className="report-grid">
       <Controls plan={plan} update={update} />
-      <Summary plan={plan} result={result} frame={frame} />
-      <Opportunities period={period} frame={frame} />
+      <Summary initial={initial} plan={plan} result={result} frame={frame} />
+      <Opportunities initial={initial} projections={projections} period={period} frame={frame} />
       <Fit selected={selected} navigate={navigate} frame={frame} result={result} />
-      <Advice plan={plan} result={result} apply={() => { update({ period: recommended }); window.scrollTo({ top: 0 }) }} />
+      {extra}
+      <Advice initial={initial} projections={projections} plan={plan} result={result} apply={() => { update({ period: recommended }); window.scrollTo({ top: 0 }) }} />
     </div>
-    {dialog === 'compare' && <Comparison selected={selected} period={period} close={close} />}
-    {dialog === 'generate' && <Generating count={selected.length} close={close} createTrack={createTrack} />}
+    {dialog === 'compare' && <Comparison projections={projections} selected={selected} period={period} close={close} />}
+    {dialog === 'generate' && <Generating count={selected.length} close={close} createTrack={() => { close(); createTrack() }} />}
   </main>
 }

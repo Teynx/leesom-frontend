@@ -25,7 +25,7 @@ function Analysis({ selected, toggle, score, go, explore }) {
   </Section>
 }
 
-export default function Companies({ caption, list, selected, toggle, score, query, navigate }) {
+export default function Companies({ api, caption, list, selected, toggle, score, query, navigate }) {
   const [tab, setTab] = useState(query.get('tab') === 'jobs' ? 1 : 0)
   const [detail, setDetail] = useState(() => list.find(c => c.name === query.get('name')))
   const [job, setJob] = useState(null)
@@ -36,10 +36,10 @@ export default function Companies({ caption, list, selected, toggle, score, quer
   const tabs = ['AI 추천 기업', '채용 공고', '관심 기업 ' + selected.length]
   const [focus, setFocus] = useState(query.get('activity'))
   const rows = (tab === 2 ? selected : list).flatMap(c => tab === 1
-    ? c.jobs.map((j,i) => ({ c, i, title: j.title })) : [{ c }])
-    .filter(({ c, title }) => matches(c, filter, search, title) && (!focus || c.activity === focus || tab !== 0))
+    ? c.jobs.map((j,i) => ({ c:j.id ? { ...c, job:j.title, fit:j.fit?.score ?? 0, pending:j.fit?.score == null, focus:Object.values(j.requirements).flat() } : c, i, title: j.title })) : [{ c }])
+    .filter(({ c, title }) => matches(c, filter, search, title) && (!focus || (c.id ? c.isNew : c.activity === focus) || tab !== 0))
     .sort((a,b) => sort === '기업명순' ? a.c.name.localeCompare(b.c.name,'ko') : sort === '신규순'
-      ? Number(b.c.isNew) - Number(a.c.isNew) : b.c.fit - a.c.fit)
+      ? Number(b.c.isNew) - Number(a.c.isNew) : Number(!!b.c.target)-Number(!!a.c.target) || b.c.fit - a.c.fit)
   function reset() { setFocus(null); setFilter({}); setSearch(''); setSort('적합도순') }
   function change(i) { reset(); setTab(i) }
   const liked = c => selected.some(item => item.name === c.name)
@@ -61,7 +61,7 @@ export default function Companies({ caption, list, selected, toggle, score, quer
           <input type="search" aria-label="기업명, 직무, 기술 검색" placeholder="기업명, 직무, 기술 검색" value={search} onChange={e => setSearch(e.target.value)} />
           {Object.entries(filters).map(([key,label]) => <select aria-label={label} key={key} value={filter[key] ?? ''}
             onChange={e => setFilter({ ...filter, [key]:e.target.value })}>
-            <option value="">{label}</option>{[...new Set(list.map(c => c[key]))].map(v => <option key={v}>{v}</option>)}
+            <option value="">{label}</option>{[...new Set(list.flatMap(c => key==='job' && tab===1 && c.id ? c.jobs.map(j=>j.title) : [c[key]]))].map(v => <option key={v}>{v}</option>)}
           </select>)}
           <button className="text-action" onClick={reset}>초기화</button>
         </div>
@@ -73,8 +73,8 @@ export default function Companies({ caption, list, selected, toggle, score, quer
           <button className="company-open" onClick={() => { setDetail(c); setJob(i) }}>
             <span className="company-icon" aria-hidden="true">{c.name[0]}</span>
             <span><b>{c.name}</b> {c.isNew && <em>NEW</em>}<small>{title || c.job}</small></span>
-            <span>{c.region} · {c.size}<small>{tags[c.group].join(' · ')}</small></span>
-            <span><b>{c.fit}%</b>　{level(c.fit)}<span className="skill-bar"><span style={{width:c.fit+'%'}} /></span></span>
+            <span>{c.region} · {c.size}<small>{(c.id ? c.focus.slice(0,3) : tags[c.group]).join(' · ')}</small></span>
+            <span><b>{c.pending ? '평가 전' : c.fit+'%'}</b>　{!c.pending && level(c.fit)}<span className="skill-bar"><span style={{width:c.fit+'%'}} /></span></span>
             <small>{title ? 'D-' + c.jobs[i].deadline : '공고 ' + c.jobs.length + '건'}</small>
           </button>
           <button className="company-heart" aria-pressed={liked(c)} aria-label={c.name + ' 관심 기업'} onClick={() => toggle(c.name)}>
@@ -86,7 +86,7 @@ export default function Companies({ caption, list, selected, toggle, score, quer
         {selected.map(c => c.name).join(' · ')}
       </Section>}
     </div>
-    {detail && <Details company={detail} job={job} score={score} liked={liked(detail)} toggle={() => toggle(detail.name)}
+    {detail && <Details api={api} list={list} company={detail} job={job} score={score} liked={liked(detail)} toggle={() => toggle(detail.name)}
       navigate={navigate} close={() => setDetail(null)} />}
   </main>
 }

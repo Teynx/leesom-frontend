@@ -64,6 +64,7 @@ const timeline = ['기초 역량 강화', '어학 점수 향상', '마케팅 공
 
 export function Demo({ close, finish, name = '김민지' }) {
   return <Panel title={(name === '김민지' ? '민지' : name) + '님의 6개월이 지나고 있어요'} className="track-center" close={close}>
+    <p>예시로 필수 활동 9개를 완료해요. 내 계정 기록은 그대로 유지돼요.</p>
     <Steps labels={timeline} interval={700} finish={finish} scores />
   </Panel>
 }
@@ -89,7 +90,8 @@ export function Score({ from, to, unit = '점' }) {
 export function GrowthResult({ explore, id, before, after, close }) {
   const [list, setList] = useState(false)
   const added = after.companies - before.companies
-  const names = newCompanies[id]
+  const names = after.names?.filter(([name]) => !before.names?.some(([old]) => old === name)) ?? newCompanies[id] ?? []
+  const activity = after.items?.[id] ?? activities[id]
   return <Panel title={list ? `신규 추천 기업 ${added}곳` : '활동 완료'} close={close} className="track-center">
     {list ? <>
       <dl className="track-facts">
@@ -102,7 +104,7 @@ export function GrowthResult({ explore, id, before, after, close }) {
         <img src="/favicon.svg" width="44" alt="" />
         <img src="/favicon.svg" width="44" alt="" />
       </div>
-      <p><CircleCheck size={17} className="track-green" /> {activities[id].name}</p>
+      <p><CircleCheck size={17} className="track-green" /> {activity.name}</p>
       <div className="track-result">{before.score}점 <ArrowRight size={18} /><Score from={before.score} to={after.score} />
         <em>+{after.score - before.score}점</em>
       </div>
@@ -113,10 +115,10 @@ export function GrowthResult({ explore, id, before, after, close }) {
         </span>)}
         {added > 3 && <small>+{added - 3}</small>}
       </div>
-      <p>{id === 'contest' ? '실무 경험 +15점 · 협업 경험 +10점' : activities[id].skills.join(' · ')}</p>
+      <p>{id === 'contest' ? '실무 경험 +15점 · 협업 경험 +10점' : activity.skills.join(' · ')}</p>
       <div className="actions track-buttons">
         <button className="track-secondary" onClick={close}>계속 준비하기</button>
-        <button onClick={() => setList(true)}>새로운 기업 보기</button>
+        {names.length > 0 && <button onClick={() => setList(true)}>새로운 기업 보기</button>}
       </div>
     </>}
   </Panel>

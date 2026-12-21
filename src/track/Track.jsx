@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { ArrowRight, ChevronDown, Circle, CircleCheck, CircleDot, CalendarClock, Plus } from 'lucide-react'
 import Section from '../report/Section'
 import { forecast, roadmap, won } from '../simulation/forecast'
-import { activities } from './activities'
+import { activities as originalActivities } from './activities'
 import { joinTeam, saveRecord, scheduleTask } from './progress'
 import { ActivityDetail, Recommendations, ActivityHistory, Costs } from './ActivityViews'
 import { GrowthResult } from './Dialogs'
@@ -17,10 +17,10 @@ import './track.css'
 const tabs = ['성장 로드맵', '추천 활동', '나의 활동 이력', '비용 관리']
 
 function Overview({ plan, status, progress, update }) {
-  const goal = forecast(plan.period)
+  const goal = status.goal ?? forecast(plan.period)
   const remaining = plan.budget - status.cost
   const thisMonth = status.tasks.filter(task => task.month === status.month)
-  const todos = status.month <= 2 && plan.period >= 2
+  const todos = !status.items && status.month <= 2 && plan.period >= 2
     ? [['basics', '데이터 분석 강의'], ['mock', 'TOEIC 모의고사'], ['team', '공모전 팀 구성']]
     : thisMonth.map(({ id, activity }) => [id, activity.name])
   return <>
@@ -33,7 +33,7 @@ function Overview({ plan, status, progress, update }) {
       <h3>이번 주 할 일</h3>
       <div className="track-todos">
         {todos.map(([id, label]) => {
-          const done = Boolean(progress.records[id] || (id === 'team' && progress.team))
+          const done = Boolean(thisMonth.find(t=>t.id===id)?.record || progress.records[id] || (id === 'team' && progress.team))
           return <label key={id}>
             <input type="checkbox" checked={done || Boolean(progress.checks[id])} disabled={done}
               onChange={e => update({ ...progress, checks: { ...progress.checks, [id]: e.target.checked } })} />
@@ -59,10 +59,11 @@ function Overview({ plan, status, progress, update }) {
 }
 
 function Roadmap({ recorded, plan, status, progress, open, focusMonth }) {
+  const activities = status.items ?? originalActivities
   const contest = activities.contest
   const matched = progress.team
   const finished = progress.records.contest
-  const next = ['analyticsCert', 'lecture', 'outreach', 'speaking', 'intern'].find(id => !progress.records[id])
+  const next = (status.recommendations ?? ['analyticsCert', 'lecture', 'outreach', 'speaking', 'intern']).filter(id => id !== 'contest').find(id => !progress.records[id])
   return <>
     <Section title="월별 성장 로드맵" className="track-roadmap">
       {roadmap.slice(0, plan.period).map(({ title }, i) => {
@@ -80,7 +81,7 @@ function Roadmap({ recorded, plan, status, progress, open, focusMonth }) {
             <ChevronDown size={16} />
           </summary>
           {!items.length && <small>이번 달 활동을 다른 달로 옮겼어요.</small>}
-          {items.map(({ id, activity, required, original, record }) =>
+          {items.map(({ id, activity, required, original, record, legacy }) =>
             <div className="track-task" key={id}>
               <button onClick={() => open('detail', id)}>
                 {record && <CircleCheck size={15} className="track-green" aria-label="완료" />}
@@ -89,8 +90,8 @@ function Roadmap({ recorded, plan, status, progress, open, focusMonth }) {
               <button className="text-action" onClick={() => open('record', id)}>{record ? '기록 보기' : '활동 완료'}</button>
               {original && original !== month && <small><CalendarClock size={14} />{original}개월 차에서 일정 변경</small>}
               {!record && activity.deadline && <small className="track-alert">마감 D-{activity.deadline}</small>}
-              {id === 'contest' && (matched || !record) &&
-                <button className="text-action" onClick={() => open('team')}>{matched ? '팀 구성 완료 · 4명' : 'AI 팀원 매칭'}</button>}
+              {activity.people > 1 && !legacy && (!record || progress.teams?.[id] || (id==='contest' && matched)) &&
+                <button className="text-action" onClick={() => open('team',id)}>{(id==='contest' ? matched : progress.teams?.[id]) ? '팀 구성 완료 · '+activity.people+'명' : 'AI 팀원 매칭'}</button>}
             </div>)}
         </details>
       })}
@@ -117,9 +118,11 @@ function Roadmap({ recorded, plan, status, progress, open, focusMonth }) {
   </>
 }
 
-export default function Track({ practice, query, person, caption, navigate, plan, edit, progress, update, status, notify, setDemo }) {
+export default function Track({ practice, query, person, caption, navigate, plan, edit, progress, update, status, notify, setDemo, legacy, saveLegacy }) {
   const moodKey = (practice ? 'practiceCondition.' : 'condition.') + plan?.period
-  const [history, setHistory] = useState(() => readDemo(moodKey, {}, moodHistory))
+  const [local, setHistory] = useState(() => practice ? readDemo(moodKey, {}, moodHistory) : {})
+  const history = practice ? local : progress.moods ?? {}
+  const items = status?.items ?? originalActivities
   const [tab, setTab] = useState(tabs[{costs:3, history:2}[query.get('tab')] ?? 0])
   const [dialog, setDialog] = useState(() => {
     if (!plan) return null
@@ -131,7 +134,8 @@ export default function Track({ practice, query, person, caption, navigate, plan
   const [focusMonth, setFocusMonth] = useState(null)
   const open = (view, id) => setDialog({ view, id })
   const close = () => setDialog(null)
-  const id = dialog?.id
+  const id = dialog?.id ?? (dialog?.view === 'team' ? 'contest' : undefined)
+  const team = id === 'contest' ? progress.team : progress.teams?.[id]
   const task = status?.tasks.find(item => item.id === id)
   const month = task?.month ?? status?.month
 
@@ -141,20 +145,27 @@ export default function Track({ practice, query, person, caption, navigate, plan
     close()
   }
 
-  function schedule(value) {
-    const saved = update(scheduleTask(progress, id, value))
+  async function schedule(value) {
+    const saved = await update(scheduleTask(progress, id, value))
+    if (!saved) { close(); return }
     showMonth(value)
     if (saved) notify(`${value}개월 차${task ? '로 일정을 변경했어요.' : '에 활동을 추가했어요.'}`)
   }
 
-  function complete(record) {
+  async function complete(record) {
+    if (task?.legacy) {
+      close()
+      return saveLegacy(task.legacy, record, close)
+    }
+    record = { ...record, name:items[id].name, type:items[id].type }
     const next = task ? progress : scheduleTask(progress, id, month)
-    const saved = update(saveRecord(next, id, record))
+    const saved = await update(saveRecord(next, id, record))
+    if (!saved) { close(); return }
     if (task?.record) {
       close()
       if (saved) notify('활동 기록을 수정했어요.')
     } else {
-      setDialog({ view: 'result', id, before: status.combined })
+      setDialog({ view: 'result', id, before: { ...status.combined, names:status.names } })
     }
   }
 
@@ -175,22 +186,29 @@ export default function Track({ practice, query, person, caption, navigate, plan
           {tabs.map(name => <button key={name} aria-pressed={tab === name} onClick={() => setTab(name)}>{name}</button>)}
         </div>
         {tab === tabs[0] && <Roadmap recorded={history[status.month]} plan={plan} status={status} progress={progress} open={open} focusMonth={focusMonth} />}
-        {tab === tabs[1] && <Recommendations status={status} open={open} team={progress.team} />}
+        {tab === tabs[1] && <Recommendations teams={progress.teams} status={status} open={open} team={progress.team} />}
         {tab === tabs[2] && <ActivityHistory status={status} open={open} />}
         {tab === tabs[3] && <Costs plan={plan} status={status} />}
       </>}
     </div>
+    {status?.warning && <p className="track-alert">기존 주차별 일정과 준비 조건을 확인하면 추가 공모전을 추천받을 수 있어요.</p>}
+    {legacy}
     <button className="text-action track-mobile-demo" onClick={() => setDemo(true)}>6개월 후로 이동<ArrowRight size={16} /></button>
     {dialog?.view === 'condition' && <Condition status={status} plan={plan} history={history} close={close} save={next => {
+      if (!practice) return update({ ...progress, moods: next })
       setHistory(next)
       return saveDemo(moodKey, next, notify)
     }} />}
-    {dialog?.view === 'detail' && <ActivityDetail id={id} task={task} period={plan.period} month={month}
-      team={progress.team} schedule={schedule} open={open} close={close} />}
-    {dialog?.view === 'team' && <TeamMatching user={person.name} team={progress.team} close={close}
-      join={team => update(joinTeam(plan.period, progress, team))}
-      back={() => showMonth(status.tasks.find(item => item.id === 'contest').month)} />}
-    {dialog?.view === 'record' && <ActivityRecord id={id} month={month} team={progress.team} record={task?.record} save={complete} close={close} />}
+    {dialog?.view === 'detail' && <ActivityDetail item={items[id]} id={id} task={task} period={plan.period} month={month}
+      team={team} schedule={schedule} open={open} close={close} />}
+    {dialog?.view === 'team' && <TeamMatching activity={items[id]} user={person.name} team={team} close={close}
+      join={options => {
+        const accepted = { ...options, consent:true }
+        if (id==='contest') return update(joinTeam(plan.period,progress,accepted))
+        return update({ ...scheduleTask(progress,id,month),teams:{...progress.teams,[id]:accepted} })
+      }}
+      back={() => showMonth(status.tasks.find(item => item.id === id)?.month ?? 1)} />}
+    {dialog?.view === 'record' && <ActivityRecord activity={items[id]} legacy={!!task?.legacy} id={id} month={month} team={team} record={task?.record} save={complete} close={close} />}
     {dialog?.view === 'result' && <GrowthResult explore={() => navigate('/companies', { activity: id })} id={id} before={dialog.before} after={status} close={close} />}
   </main>
 }

@@ -1,5 +1,5 @@
 export const draftKey = (company, job, reportExample) =>
-  (reportExample ? 'report/' : '') + company.name + '/' + job.title
+  (reportExample ? 'report/' : '') + (job.id ?? company.name + '/' + job.title)
 
 export const types = ['이력서', '자기소개서', '포트폴리오']
 export const questions = ['지원 동기', '성장 과정', '직무 관련 역량', '협업 경험', '문제 해결 경험', '입사 후 포부']
@@ -26,14 +26,15 @@ function resumeExperience(e) {
 export function material(profile, status, company) {
   const records = (status?.tasks ?? []).filter(t => t.record).map(t =>
     ({ ...t.record, id: t.id, name: t.activity.name, type: t.activity.type }))
-  const order = priority[company.group]
-  const rank = e => order.includes(e.id) ? order.indexOf(e.id) : 10
+  const order = priority[company.group] ?? []
+  const rank = e => company.id ? -company.focus.filter(t => (e.tags ?? e.skills?.split(', ') ?? []).includes(t)).length :
+    order.includes(e.id) ? order.indexOf(e.id) : 10
   const experiences = [...records, ...profile.experiences].sort((a, b) => rank(a) - rank(b))
   const projects = experiences.filter(e => ['공모전', '프로젝트', '인턴'].includes(e.type) || e.id === 'basics')
   const skills = [...new Set([...profile.skills, ...records.flatMap(e => e.skills.split(/[,、]\s*/))].filter(Boolean))]
   const certificates = [...profile.certificates.map(c => join(c.name, c.date)), ...records.filter(e => e.type === '자격증').map(e => e.name)]
   const languages = profile.languages.map(l => join(l.name, l.score))
-  if (status?.done === 9 && status.total === 9 && status.score === 85) {
+  if (!company.id && status?.done === 9 && status.total === 9 && status.score === 85) {
     const toeic = languages.findIndex(l => l.startsWith('TOEIC '))
     if (toeic >= 0) languages[toeic] = 'TOEIC 850점'
   }
@@ -75,7 +76,7 @@ export function generate(material, company, job, alternate = false) {
   const contact = join(p.email, p.phone)
   const role = job.title.replace(/^신입 | 채용$/g, '')
   const intro = `${company.focus[alternate ? 1 : 0]}에 관심을 두고 ${company.name}의 ${role} 직무에 지원하는 ${p.name}입니다.`
-  const education = join(p.school, p.major, p.graduation, p.grade && `${p.grade} / ${p.scale}`)
+  const education = join(p.school, p.major || p.degree, p.graduation, p.grade != null && p.grade !== '' && `${p.grade} / ${p.scale}`)
   const outside = experiences.filter(e => ['대외활동', '동아리'].includes(e.type))
   const relevant = experiences.filter(e => !['대외활동','동아리','어학','자격증','인강'].includes(e.type) || e.id === 'basics')
   const results = experiences.filter(e => e.achievement || e.evidence)

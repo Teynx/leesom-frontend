@@ -60,9 +60,8 @@ const contestExamples = {
   개발: '소비자 설문조사 응답을 수집하고 결과를 확인할 수 있는 웹 화면을 구현했습니다.',
 }
 
-export function exampleRecord(id, month, team) {
-  const activity = activities[id]
-  const example = id === 'contest' && team && Object.hasOwn(contestExamples, team.role)
+export function exampleRecord(id, month, team, activity = activities[id]) {
+  const example = id === 'contest' && activity === activities.contest && team && Object.hasOwn(contestExamples, team.role)
     ? contestExamples[team.role] : null
   const date = `2026-${String(month).padStart(2, '0')}`
   return {
@@ -73,8 +72,7 @@ export function exampleRecord(id, month, team) {
   }
 }
 
-export function organizeRecord(id, record) {
-  const activity = activities[id]
+export function organizeRecord(id, record, activity = activities[id]) {
   const content = record.content.trim()
   const text = activity.summary && content === activity.example && record.role === activity.role
     ? activity.summary : `${record.role.trim()} 역할로 참여했습니다. ${content}`

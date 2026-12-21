@@ -5,10 +5,10 @@ import { comparisonPeriods, forecast, periodLabel, won } from './forecast'
 
 const rows = [
   ['취업 경쟁력', m => `${m.score}점`],
-  ['마케팅 직무 순위', m => `상위 ${m.rank}%`],
+  ['직무 순위 (예상)', m => `상위 ${m.rank}%`],
   ['추천 기업', m => `${m.companies}곳`],
   ['추천 채용 공고', m => `${m.jobs}건`],
-  ['TOEIC', m => `${m.toeic}점`],
+  ['TOEIC (예시)', m => `${m.toeic}점`],
   ['추가 공모전', m => `${m.contests}회`],
   ['추가 자격증', m => `${m.certificates}개`],
   ['추가 인턴', m => `${m.internships}회`],
@@ -31,9 +31,9 @@ function Modal({ title, close, children, className }) {
   </dialog>
 }
 
-export function Comparison({ selected, period, close }) {
-  const allRows = [...rows, ...selected.map(c => [c.name + ' 적합도', m => projectedFit(c, m) + '%'])]
-  const points = comparisonPeriods(period).map(forecast)
+export function Comparison({ selected, period, close, projections }) {
+  const allRows = [...rows, ...selected.map((c,i) => [c.name + ' 적합도', m => (c.id ? m.fit[i] : projectedFit(c, m)) + '%'])]
+  const points = comparisonPeriods(period).map(n => projections?.[n] ?? forecast(n))
   const highlight = point => point.period === period ? 'selected' : undefined
   return <Modal title="기간별 상세 비교" close={close} className="sim-table">
     <div className="sim-scroll" tabIndex={0} role="region" aria-label="준비 기간별 예상 지표">

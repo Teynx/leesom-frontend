@@ -1,9 +1,7 @@
-import { EmptyState, ErrorState, LoadingButton, Spinner } from '../shared/feedback'
-import { useAction } from '../shared/feedback/useAction'
+import { ErrorState, LoadingButton } from '../shared/feedback'
 import { useState } from 'react'
-import Section from '../report/Section'
 
-function Activity({ activity, contest, update, busy, action }) {
+export function Activity({ activity, contest, update, busy, action }) {
   const [week, setWeek] = useState(activity.week)
   const [edit, setEdit] = useState(false)
   const { id, record } = activity
@@ -43,66 +41,5 @@ function Activity({ activity, contest, update, busy, action }) {
         <ErrorState inline error={action.errorFor(complete)} />
       </form>}
     </>}
-  </div>
-}
-
-export default function Growth({ api, data, simulate, me, navigate, action, update, busy }) {
-  const { period, hours, budget } = me.profile
-  const [plan, setPlan] = useState({ period, hours, budget, team:4 })
-  const [result, setResult] = useState(null)
-  const simulation = useAction()
-  const calculate = () => simulation.run('simulate', async () => setResult(await api.call('simulate', plan)))
-  const contest = id => data.contests.find(c => c.id === id)
-  const points = value => value == null ? '평가 보류' : value + '점'
-  if (!simulate) return <div className="report-grid">
-    <Section className="wide" title={'등록한 활동 ' + me.activities.length + '개'}
-      extra={me.activities.length > 0 && <button className="text-action" onClick={() => navigate('/simulation')}>추천 활동 보기</button>}>
-      {!me.activities.length && <EmptyState action="추천 활동 보기" onAction={() => navigate('/simulation')}>등록한 활동이 없어요.</EmptyState>}
-      {me.activities.toSorted((a,b) => a.week - b.week).map(a =>
-        <Activity key={a.id} activity={a} contest={contest(a.id)} update={update} busy={busy} action={action} />)}
-      <button className="text-action" onClick={() => navigate('/report')}>성장 리포트 보기</button>
-    </Section>
-  </div>
-  return <div className="report-grid">
-    <Section title="준비 조건">
-      <form className="profile-fields" onSubmit={event => {
-        event.preventDefault()
-        calculate()
-      }}>
-        {[
-          ['period','준비 기간 (개월)',1,12], ['hours','주간 시간',1,40],
-          ['budget','예산 (원)',0,2000000], ['team','본인 포함 최대 인원',1,4],
-        ].map(([key,label,min,max]) => <label key={key}>{label}
-          <input required type="number" min={min} max={max} value={plan[key]} disabled={busy || simulation.busy} onChange={e => {
-            setPlan({ ...plan, [key]:e.target.value === '' ? '' : Number(e.target.value) })
-            simulation.clear()
-            setResult(null)
-          }} /></label>)}
-        <div className="actions"><button disabled={busy || simulation.busy}>시뮬레이션 시작</button></div>
-      </form>
-      <p className="fit-note">조건 변경은 예상 결과에만 반영돼요. 활동 등록에는 프로필의 기간과 시간, 예산을 적용해요.</p>
-      <button className="text-action" onClick={() => navigate('/profile')}>프로필에서 조건 변경하기</button>
-    </Section>
-    <Section title="예상 결과">
-      {simulation.busy && <Spinner label="예상 결과 계산 중" />}
-      <ErrorState error={simulation.errorFor('simulate')} retry={calculate} inline={!!result} />
-      {result ? <>
-        <div className="reading"><strong>{points(result.current)} → {points(result.expected)}</strong></div>
-        <p>기존 활동 포함 {result.cost.toLocaleString()}원 · 가장 바쁜 주 {Math.max(...result.calendar)}시간</p>
-        {result.schedule.map(item => {
-          const c = contest(item.id)
-          return <div key={item.id} className="account-row">
-            <b>{item.week}주 차 · {c.name}</b>
-            <small>{c.weeks}주 · 주 {c.hours}시간 · {c.cost.toLocaleString()}원 · {c.team}명</small>
-            <span>{c.tags.join(' · ')}</span>
-            <LoadingButton className="text-action" disabled={busy || simulation.busy} loading={action.pending === 'add:' + item.id}
-              onClick={() => update('activity', item, 'add:' + item.id)}>트랙에 추가</LoadingButton>
-            <ErrorState inline error={action.errorFor('add:' + item.id)} />
-          </div>
-        })}
-        {!result.schedule.length && <EmptyState>추가 추천이 없어요. 관심 기업의 공고와 희망 직무, 준비 조건을 확인해 주세요.</EmptyState>}
-        <p className="fit-note">기업별 요구 항목　{result.demand.map(d => d.tag + ' ' + d.count + '/' + d.companies).join(' · ')}</p>
-      </> : !simulation.busy && !simulation.errorFor('simulate') && <p>준비 조건을 선택하고 시뮬레이션을 시작해 주세요.</p>}
-    </Section>
   </div>
 }

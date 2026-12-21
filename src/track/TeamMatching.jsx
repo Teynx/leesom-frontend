@@ -50,18 +50,18 @@ function Settings({ options, setOptions, find }) {
   </>
 }
 
-export default function TeamMatching({ user, team, close, join, back }) {
+export default function TeamMatching({ user, team, close, join, back, activity = activities.contest }) {
   const [options, setOptions] = useState(team ?? defaults)
   const [stage, setStage] = useState(team ? 'joined' : 'setup')
-  const names = options.alternate ? ['정○○', '윤○○', '최○○'] : ['김○○', '이○○', '박○○']
+  const names = (options.alternate ? ['정○○', '윤○○', '최○○'] : ['김○○', '이○○', '박○○']).slice(0,activity.people-1)
   const roles = [options.role, ...Object.keys(skills).filter(role => role !== options.role)].slice(0, 4)
   return <Panel title={titles[stage]} close={close} className="track-center track-team">
-    <small>{activities.contest.name}</small>
+    <small>{activity.name}</small>
     {stage === 'setup' && <Settings options={options} setOptions={setOptions} find={() => setStage('finding')} />}
     {stage === 'finding' && <Steps labels={steps} interval={550} finish={() => setStage('result')} />}
-    {stage === 'waiting' && <Steps labels={names} requests interval={600} finish={() => {
-      join(options)
-      setStage('joined')
+    {stage === 'waiting' && <Steps labels={names} requests interval={600} finish={async () => {
+      if (await join(options)) setStage('joined')
+      else close()
     }} />}
     {(stage === 'result' || stage === 'joined') && <>
       <p>팀 적합도 <strong>94%</strong></p>
@@ -70,7 +70,7 @@ export default function TeamMatching({ user, team, close, join, back }) {
           <div key={name} style={{ animationDelay: i * 120 + 'ms' }}>
             {i ? <span aria-hidden="true">{name[0]}</span> : <img src="/avatar.svg" width="34" alt="" />}
             <b>{name} {!i && <em>팀장</em>}</b>
-            {roles[i] === '기획' ? '마케팅 기획' : roles[i] === '발표' ? '발표·콘텐츠' : roles[i]}
+            {roles[i] === '발표' ? '발표·콘텐츠' : roles[i]}
             <small>{skills[roles[i]]}</small>
             {stage === 'joined' && i > 0 && <small className="track-green">참여 수락 ✓</small>}
           </div>)}

@@ -26,3 +26,13 @@
   .fb-filters > span:first-child { flex-basis: 100%; }
   .fb-block.company-icon { display: none; }
 }
+.saving-account { position: fixed; right: 20px; bottom: 20px; z-index: 50; }
+@media screen {
+  .personal-report .timeline button { min-height: 48px; height: auto; padding-block: 10px; }
+  .personal-report .timeline b, .personal-report .company-list b { overflow-wrap: anywhere; }
+  .personal-report .activity { overflow-x: auto; }
+  .personal-report .heatmap { min-width: var(--calendar-width); }
+  .personal-report .report-section { min-width: 0; }
+  .personal-report .chart-scroll { overflow-x: auto; padding-block: 20px 8px; margin-top: -20px; }
+  .personal-report .chart-scroll > div { min-width: var(--plot-width); }
+}
