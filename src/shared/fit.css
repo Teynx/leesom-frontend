@@ -1,0 +1,38 @@
+.fit-page { overflow-wrap: anywhere; }
+.fit-page :is(.page-title > div, .switch, .section-heading, .reading, .actions) { flex-wrap: wrap; }
+.fit-page .actions { display: flex; align-items: center; }
+.fit-page .actions button { flex-shrink: 0; }
+.fit-page .actions .secondary { color: var(--text); border: 1px solid var(--rule); background: white; }
+.fit-page .secondary:hover { border-color: #a9b1b3; }
+.fit-page button:disabled { opacity: .48; cursor: default; }
+.fit-page .actions button:disabled { background: var(--line); color: var(--muted); opacity: 1; }
+.fit-page .text-action { width: fit-content; text-align: left; }
+.fit-page :is(input, textarea, select) { accent-color: var(--green); max-width: 100%; min-width: 0; }
+.fit-page :is(input:not([type=range],[type=checkbox],[type=radio]), textarea, select) {
+  background: white; border: 1px solid var(--rule); border-radius: 6px; color: var(--text);
+  padding: 8px 10px; font: inherit; font-size: 14px; letter-spacing: inherit; resize: vertical;
+}
+.fit-page :is(input, textarea):focus-visible { outline: 3px solid var(--mint); outline-offset: 2px; }
+.fit-page dialog { animation: track-panel-in .25s ease-out; overflow-wrap: anywhere; }
+.fit-page dialog h2 { outline: none; flex: 1; }
+.fit-page dialog.fit-modal {
+  animation-name: track-appear; margin: auto; width: min(540px, 94vw);
+  height: fit-content; max-height: 90dvh; border-radius: 8px;
+}
+.fit-page .fit-modal > div { min-height: 0; }
+.fit-page .track-green { color: var(--deep); }
+.fit-page .fit-note { display: block; color: var(--muted); font-size: 14px; margin-top: 18px; line-height: 1.7; }
+.fit-clover { margin: 26px auto 18px; overflow: visible; }
+.fit-clover:not(.complete) g { animation: track-appear .4s both; }
+.fit-clover g:nth-of-type(2) { animation-delay: .25s; }
+.fit-clover g:nth-of-type(3) { animation-delay: .5s; }
+.fit-clover g:nth-of-type(4) { animation-delay: .75s; }
+.fit-steps { max-width: 300px; margin: 0 auto; display: flex; align-items: center; gap: 12px; }
+.fit-steps .skill-bar { flex: 1; }
+.fit-steps span { transition: width .4s; }
+.fit-steps small { min-width: 36px; }
+@media (max-width: 680px) {
+  .fit-page .actions button { flex: 1 0 auto; }
+  .fit-page .fit-modal > div { padding: 20px; }
+  .fit-page .switch { gap: 5px 12px; }
+}

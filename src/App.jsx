@@ -3,6 +3,8 @@ import {
   Bell, Building2, ChartNoAxesColumn, ChartPie, ChartSpline, Check, ChevronDown,
   ChevronRight, CircleHelp, Files, Menu, Route, Settings, Sprout, UserRound, X,
 } from 'lucide-react'
+import Diagnosis from './diagnosis/Diagnosis'
+import './shared/fit.css'
 import Report from './report/Report'
 import Simulation from './simulation/Simulation'
 import Track from './track/Track'
@@ -11,6 +13,7 @@ import { finishDemo, readProgress, statusFor, writeProgress } from './track/prog
 import { readPlan, savePlan } from './simulation/storage'
 
 const pages = {
+  '/diagnosis': 'AI 취업 진단',
   '/report': '성장 리포트',
   '/simulation': '성장 시뮬레이션',
   '/track': '나의 성장 트랙',
@@ -39,6 +42,7 @@ const groups = [
 
 function Sidebar({ open, close, notify, path, navigate, track, status }) {
   const help = {
+    '/diagnosis': '역량 막대를 선택하면 점수에 반영된 경험을 확인할 수 있어요.',
     '/report': '기간을 선택하고 차트 위에 마우스를 올려 성장 기록을 확인하세요.',
     '/simulation': '준비 기간을 조절하고 예상 결과를 비교한 뒤 성장 트랙을 만들어 보세요.',
     '/track': '각 월을 선택하면 계획한 활동을 확인할 수 있어요.',
@@ -105,7 +109,7 @@ function Header({ openSidebar, title, startDemo }) {
   return <header>
     <div className="header-inner">
       <button className="mobile" aria-label="메뉴 열기" onClick={openSidebar}><Menu /></button>
-      <div className="breadcrumb">성장 관리<ChevronRight size={15} /><strong>{title}</strong></div>
+      <div className="breadcrumb">{groups.find(([, items]) => items.some(([, label]) => label === title))[0]}<ChevronRight size={15} /><strong>{title}</strong></div>
       <div className="account">
         {startDemo ? <button className="demo" aria-expanded={popup === 'demo'} onClick={() => toggle('demo')}>시연 모드</button>
           : <span className="demo">시연 모드</span>}
@@ -126,6 +130,7 @@ function Header({ openSidebar, title, startDemo }) {
 
 export default function App() {
   const [path, setPath] = useState(currentPath)
+  const [query, setQuery] = useState(() => new URLSearchParams(window.location.search))
   const [plan, setPlan] = useState(() => readPlan('draft'))
   const [track, setTrack] = useState(() => readPlan('track'))
   const [progress, setProgress] = useState(() => track && readProgress(track.period))
@@ -140,6 +145,7 @@ export default function App() {
   useEffect(() => {
     function onPopState() {
       setPath(currentPath())
+      setQuery(new URLSearchParams(window.location.search))
       setDemo(false)
       setMenu(false)
       setToast(null)
@@ -150,9 +156,12 @@ export default function App() {
 
   useEffect(() => { document.title = `${pages[path]} · 내잎핏` }, [path])
 
-  function navigate(next) {
+  function navigate(next, params = {}) {
+    if (!pages[next]) return notify()
+    const search = new URLSearchParams(params)
+    setQuery(search)
     setDemo(false)
-    window.history.pushState(null, '', next)
+    window.history.pushState(null, '', next + (search.size ? '?' + search : ''))
     setPath(next)
     setToast(null)
     window.scrollTo({ top: 0 })
@@ -195,6 +204,7 @@ export default function App() {
   return <div className="report-page" onKeyDown={event => { if (event.key === 'Escape') setMenu(false) }}>
     <Sidebar path={path} navigate={navigate} track={track} status={status} open={menu} close={() => setMenu(false)} notify={notify} />
     <Header title={pages[path]} openSidebar={() => setMenu(true)} startDemo={path === '/track' ? () => setDemo(true) : null} />
+    {path === '/diagnosis' && <Diagnosis status={status} navigate={navigate} analyze={query.has('analyze')} notify={notify} />}
     {path === '/report' && <Report notify={notify} />}
     {path === '/simulation' && <Simulation plan={plan} setPlan={updatePlan} createTrack={createTrack} />}
     {path === '/track' && <Track plan={track} status={status} progress={progress} update={updateProgress}

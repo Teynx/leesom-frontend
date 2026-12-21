@@ -1,0 +1,116 @@
+import { useState } from 'react'
+import { ArrowRight, ChevronRight, RefreshCw } from 'lucide-react'
+import Section from '../report/Section'
+import { initial, skillNames } from '../report/data'
+import { Panel, Score, Steps } from '../track/Dialogs'
+import { saveDemo } from '../lib/demo'
+import { metrics, samplePicks } from './metrics'
+import './diagnosis.css'
+
+const stages = ['프로필 분석', '희망 직무 역량 비교', '채용 조건 비교', '맞춤 기업 탐색', '성장 방향 설계']
+
+function Distribution({ rank }) {
+  const y = x => 114 - 102 * Math.exp(-(((x - 180) / 83) ** 2))
+  const curve = Array.from({ length: 91 }, (_, i) => [4 * i, y(4 * i)])
+  const x = 360 * (1 - rank / 100)
+  return <Section title="동일 직무 내 나의 위치" extra={<small>마케팅 직무 기준</small>}>
+    <div className="reading"><strong><small>상위 </small>{rank}<small>%</small></strong></div>
+    <svg className="diagnosis-plot" viewBox="0 0 360 145" aria-hidden="true">
+      <polygon points={[[x, 114], [x, y(x)], ...curve.filter(([n]) => n > x), [360,114]].join(' ')} fill="var(--mint)" />
+      <path d="M0 114H360" stroke="var(--rule)" />
+      <polyline points={curve.join(' ')} fill="none" stroke="var(--green)" strokeWidth="2" />
+      <path d={`M${x} 6V118`} stroke="var(--deep)" strokeDasharray="4 4" />
+      <circle cx={x} cy={y(x)} r="5" fill="var(--deep)" />
+      <text x={x} y="138" textAnchor="middle" fill="var(--deep)" fontSize="14">나</text>
+    </svg>
+  </Section>
+}
+
+function Skills({ skills, completed }) {
+  const [active, setActive] = useState(3)
+  const evidence = [
+    '한국미래대학교 경영학과 · 학점 3.8 / 4.5',
+    'TOEIC 720점으로 시작했어요.',
+    'PPT와 Excel, 콘텐츠 기획 경험이 있어요.',
+    '등록된 인턴 경험이 없고 직무 관련 프로젝트가 부족해요.',
+    '대학생 마케팅 서포터즈에서 SNS 콘텐츠를 기획했어요.',
+    '교내 동아리에서 팀원과 역할을 나눠 활동했어요.',
+  ]
+  const types = [[], ['어학'], ['자격증', '인강'], ['인턴', '공모전', '프로젝트'], ['대외활동', '공모전'], ['공모전', '인턴']]
+  const related = completed.filter(t => types[active].includes(t.activity.type))
+  return <Section title="세부 역량 분석" extra={<small>100점 기준</small>}>
+    {skills.map((n, i) => <button key={i} className="diagnosis-skill" aria-pressed={active === i}
+      onMouseEnter={() => setActive(i)} onFocus={() => setActive(i)} onClick={() => setActive(i)}>
+      {skillNames[i]}<span className="skill-bar"><span style={{ width: n + '%' }} /></span>
+      <b>{n}점</b><small>{n >= 80 ? '강점' : n >= 70 ? '양호' : n >= 60 ? '보통' : n >= 50 ? '보완 필요' : '우선 보완'}</small>
+    </button>)}
+    <p className="fit-note" aria-live="polite"><em>{skillNames[active]} {skills[active]}점</em> · {related.length
+      ? related.map(t => t.activity.name).join(', ') + ' 기록을 반영했어요.' : evidence[active]}</p>
+  </Section>
+}
+
+export default function Diagnosis({ status, navigate, analyze, notify }) {
+  const [loading, setLoading] = useState(analyze)
+  const [first, setFirst] = useState(false)
+  const current = metrics(first ? null : status)
+  const changed = status?.tasks.some(t => t.record)
+  const simulation = () => navigate('/simulation')
+  const links = [
+    ['추천 기업', current.companies + '곳', () => navigate('/companies')],
+    ['추천 채용 공고', current.jobs + '건', () => navigate('/companies', { tab: 'jobs' })],
+    ['추천 준비 기간', '6개월', simulation],
+    ['예상 준비 비용', '42만원', () => status ? navigate('/track', { tab: 'costs' }) : simulation()],
+  ]
+  function finish() {
+    saveDemo('diagnosis', { score: initial.score, rank: initial.rank, skills: initial.skills }, notify)
+    setFirst(false)
+    setLoading(false)
+    window.history.replaceState(null, '', '/diagnosis')
+  }
+  return <main className="report fit-page diagnosis">
+    <div className="page-title">
+      <div><h1>AI 취업 진단</h1><p>김민지 · 마케팅</p></div>
+      <div className="actions">
+        <button className="secondary" onClick={() => navigate('/profile')}>프로필 수정</button>
+        <button onClick={() => setLoading(true)}><RefreshCw size={15} />다시 분석</button>
+      </div>
+    </div>
+    {loading ? <Panel title="민지님의 가능성을 분석하고 있어요" className="fit-modal" close={() => setLoading(false)}>
+      <Steps analysis labels={stages} interval={620} finish={finish} />
+    </Panel> : <div className="report-grid">
+      <Section title="나의 취업 경쟁력" extra={changed ? <div className="switch">
+        <button aria-pressed={first} onClick={() => setFirst(true)}>첫 진단</button>
+        <button aria-pressed={!first} onClick={() => setFirst(false)}>현재</button>
+      </div> : <small>첫 진단</small>}>
+        <div className="diagnosis-gauge reading">
+          <svg viewBox="0 0 200 200" aria-hidden="true">
+            <circle cx="100" cy="100" r="91" fill="none" stroke="var(--mint)" strokeWidth="8" />
+            <circle cx="100" cy="100" r="91" fill="none" stroke="var(--green)" strokeWidth="8"
+              pathLength="100" strokeDasharray="100" strokeDashoffset={100-current.score} transform="rotate(-90 100 100)" />
+          </svg>
+          <Score key={current.score} from={0} to={current.score} unit={<small>점</small>} />
+          <span>100점 만점</span>
+        </div>
+        <p className="diagnosis-role">마케팅 / 브랜드 기획</p>
+      </Section>
+      <Distribution rank={current.rank} />
+      <Skills {...current} />
+      <Section title="AI 종합 분석" className="evaluation">
+        <p>{current.skills[3] < 70 ? '학업 성취도와 대외활동 경험이 강점이에요. 마케팅 실무에서 데이터를 다뤄 보는 활동을 추천해요.'
+          : '실무 경험이 강점으로 자리 잡았어요. 분석 결과를 캠페인에 반영한 과정을 서류에 담아 보세요.'}</p>
+        <ol className="diagnosis-next">{['브랜드 마케팅 공모전', '데이터 분석 기초 학습', '단기 마케팅 인턴'].map((name, i) =>
+          <li key={name}>{name} {current.completed.some(t => t.id === ['contest','basics','intern'][i]) && <em>완료</em>}</li>)}</ol>
+        <button className="text-action" onClick={simulation}>맞춤 성장 계획 확인하기<ArrowRight size={16} /></button>
+      </Section>
+      <Section title="취업 준비 요약">
+        {links.map(([name, value, click]) => <button className="diagnosis-link" onClick={click} key={name}>
+          {name}<b>{value}</b><ChevronRight size={16} /></button>)}
+      </Section>
+      <Section title="지금 지원해볼 수 있는 기업" extra={<button className="text-action" onClick={() => navigate('/companies')}>전체 보기<ArrowRight size={16} /></button>}>
+        {samplePicks.map(([name, job, fit]) => <button key={name} className="diagnosis-link" onClick={() => navigate('/companies', { name })}>
+          {name}<small>{job}</small><b>{fit}%</b><ChevronRight size={16} /></button>)}
+      </Section>
+    </div>}
+    <small className="fit-note">시장 위치와 경쟁력 점수는 시연용 가상 데이터예요. 실제 채용 결과나 합격 확률을 의미하지 않아요.</small>
+  </main>
+}

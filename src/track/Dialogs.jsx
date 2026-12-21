@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { ArrowRight, Check, Circle, CircleCheck, CircleDot, X } from 'lucide-react'
+import Clover from '../shared/Clover'
 import { months } from '../report/data'
 import { activities, newCompanies } from './activities'
 
@@ -26,7 +27,7 @@ export function Panel({ title, close, children, className = '' }) {
   </dialog>
 }
 
-export function Steps({ labels, interval, finish, scores, requests }) {
+export function Steps({ labels, interval, finish, scores, requests, analysis }) {
   const [step, setStep] = useState(0)
   const onFinish = useEffectEvent(finish)
   useEffect(() => {
@@ -37,7 +38,13 @@ export function Steps({ labels, interval, finish, scores, requests }) {
     return () => clearTimeout(timer)
   }, [step, interval, labels.length])
   return <div className="track-steps" aria-live="polite">
-    <img src="/favicon.svg" width="42" alt="" />
+    {analysis ? <>
+      <Clover />
+      <div className="fit-steps">
+        <div className="skill-bar"><span style={{ width: step / labels.length * 100 + '%' }} /></div>
+        <small>{Math.round(step / labels.length * 100)}%</small>
+      </div>
+    </> : <img src="/favicon.svg" width="42" alt="" />}
     {scores && <strong>{months[step].score}점</strong>}
     <ol>
       {labels.map((label, i) => {
@@ -62,7 +69,7 @@ export function Demo({ close, finish }) {
   </Panel>
 }
 
-function Score({ from, to }) {
+export function Score({ from, to, unit = '점' }) {
   const instant = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const [value, setValue] = useState(instant ? to : from)
   useEffect(() => {
@@ -77,7 +84,7 @@ function Score({ from, to }) {
     id = requestAnimationFrame(frame)
     return () => cancelAnimationFrame(id)
   }, [from, to, instant])
-  return <strong>{value}점</strong>
+  return <strong>{value}{unit}</strong>
 }
 
 export function GrowthResult({ id, before, after, close }) {

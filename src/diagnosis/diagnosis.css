@@ -1,0 +1,19 @@
+.diagnosis-gauge.reading { position: relative; width: 200px; height: 200px; margin: auto; flex-direction: column; align-items: center; justify-content: center; gap: 5px; }
+.diagnosis-gauge svg { position: absolute; inset: 0; }
+.diagnosis-gauge circle:last-child { animation: diagnosis-fill .9s ease-out; transition: stroke-dashoffset .4s; }
+@keyframes diagnosis-fill { from { stroke-dashoffset: 100; } }
+.diagnosis-role { text-align: center; margin-top: 15px; color: var(--muted); }
+.diagnosis-plot { width: 100%; height: 170px; margin-top: 18px; }
+.diagnosis-skill { width: 100%; min-height: 45px; display: grid; grid-template-columns: 5.2em 1fr 3em 4.2em; gap: 8px; text-align: left; font-weight: 500; }
+.diagnosis-skill :is(b,small) { text-align: right; }
+.diagnosis-skill[aria-pressed=true], .diagnosis-link:hover { color: var(--deep); background: #f6f9f8; }
+.diagnosis-skill .skill-bar span { transition: width .4s; }
+.diagnosis-next { margin-block: 18px; line-height: 2.4; padding-left: 24px; list-style: decimal-leading-zero; }
+.diagnosis-next li::marker { color: var(--muted); font-size: 13px; }
+.diagnosis-link { width: 100%; min-height: 48px; gap: 10px; font-weight: 500; }
+.diagnosis-link + button { border-top: 1px solid var(--line); }
+.diagnosis-link b { margin-left: auto; }
+.diagnosis-link svg { color: var(--muted); }
+@media (max-width: 680px) {
+  .diagnosis-skill, .diagnosis-link { font-size: 14px; gap: 6px; }
+}
