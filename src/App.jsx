@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react'
 import {
   Bell, Building2, ChartNoAxesColumn, ChartPie, ChartSpline, Check, ChevronDown,
-  ChevronRight, CircleHelp, Files, Menu, Route, Settings, Sprout, UserRound, X,
+  ChevronRight, Files, Menu, Route, Sprout, UserRound, X,
 } from 'lucide-react'
 import Report from './report/Report'
 import { Demo } from './track/Dialogs'
 import { useAlerts } from './shared/useAlerts'
-import { Alerts, DemoMenu, Privacy } from './shared/Menu'
-import { resetDemo } from './shared/settings'
+import { Alerts, DemoMenu } from './shared/Menu'
 import Onboarding from './profile/Onboarding'
 import Profile from './profile/Profile'
 import { blankProfile, identity, isProfile } from './profile/model'
@@ -58,16 +57,7 @@ const groups = [
   ['취업 지원', [[Files, '지원 서류']]],
 ]
 
-function Sidebar({ settings, open, close, notify, path, navigate, track, status }) {
-  const help = {
-    '/profile': '네 단계를 모두 작성하면 진단을 시작할 수 있어요.',
-    '/companies': '기업명을 눌러 공고를 확인하고, 하트로 고른 기업의 공통 요구 역량을 비교하세요.',
-    '/documents': '기업과 공고를 고른 뒤 서류를 생성하고, 수정한 서류를 인쇄하거나 PDF로 저장하세요.',
-    '/diagnosis': '역량 막대를 선택하면 점수에 반영된 경험을 확인할 수 있어요.',
-    '/report': '기간을 선택하고 차트 위에 마우스를 올려 성장 기록을 확인하세요.',
-    '/simulation': '준비 기간을 조절하고 예상 결과를 비교한 뒤 성장 트랙을 만들어 보세요.',
-    '/track': '각 월을 선택하면 계획한 활동을 확인할 수 있어요.',
-  }
+function Sidebar({ open, close, notify, path, navigate, track, status }) {
   return <>
     {open && <button className="backdrop" aria-label="메뉴 닫기" onClick={close} />}
     <aside className={open ? 'sidebar open' : 'sidebar'}>
@@ -105,16 +95,12 @@ function Sidebar({ settings, open, close, notify, path, navigate, track, status 
           <div><span />100%</div>
           <small><Check size={14} />9개 중 9개 활동 완료</small>
         </section> : track && <TrackStatus plan={track} status={status} />}
-        <div className="tools">
-          <button onClick={() => { close(); settings() }}><Settings size={19} />설정</button>
-          <button onClick={() => { close(); notify(help[path]) }}><CircleHelp size={19} />이용 안내</button>
-        </div>
       </div>
     </aside>
   </>
 }
 
-function Header({ person, openSidebar, title, action, navigate, practice, alerts, settings }) {
+function Header({ person, openSidebar, title, action, navigate, practice, alerts }) {
   const [popup, setPopup] = useState(null)
   const choose = fn => { setPopup(null); fn() }
   const toggle = name => setPopup(value => value === name ? null : name)
@@ -148,7 +134,6 @@ function Header({ person, openSidebar, title, action, navigate, practice, alerts
             : <div className="menu-items">
               <strong>{person.name || '내 프로필'}</strong><p>{person.school} {person.major}</p><p>{person.job}</p>
               <button onClick={() => choose(() => navigate('/profile'))}>프로필 수정<ChevronRight size={15} /></button>
-              <button onClick={() => choose(settings)}>개인정보 관리<ChevronRight size={15} /></button>
               <button onClick={() => setPopup('demo')}>단계 이동<ChevronRight size={15} /></button>
               <button onClick={() => choose(() => action('logout'))}>로그아웃<ChevronRight size={15} /></button>
             </div>}
@@ -159,11 +144,6 @@ function Header({ person, openSidebar, title, action, navigate, practice, alerts
 }
 
 export default function App() {
-  const [session, setSession] = useState(0)
-  return <Workspace key={session} restart={() => setSession(session + 1)} />
-}
-
-function Workspace({ restart }) {
   const [path, setPath] = useState(currentPath)
   const [query, setQuery] = useState(() => new URLSearchParams(window.location.search))
   const [profile, setProfile] = useState(() => readDemo('profile', null, isProfile))
@@ -221,8 +201,6 @@ function Workspace({ restart }) {
   const [progress, setProgress] = useState(() => track && readProgress(track.period, practice))
   const [interests, setInterests] = useState(() => readDemo('interests', favorites, Array.isArray))
   const [demo, setDemo] = useState(false)
-  const [privacy, setPrivacy] = useState(null)
-  const settings = () => setPrivacy('info')
   const status = track && statusFor(track.period, progress)
   // 고정 리포트에서 트랙 없이 바로 작성할 때만 가상 완료 기록을 읽는다.
   // 실제 트랙이나 개인 프로필에 예시 활동을 추가하지 않는다.
@@ -248,7 +226,6 @@ function Workspace({ restart }) {
       setQuery(new URLSearchParams(window.location.search))
       setDemo(false)
       setMenu(false)
-      setPrivacy(null)
       setToast(null)
     }
     window.addEventListener('popstate', onPopState)
@@ -289,17 +266,6 @@ function Workspace({ restart }) {
     return saved
   }
 
-  function reset() {
-    try {
-      resetDemo(localStorage)
-      window.history.replaceState(null, '', '/')
-      restart()
-    } catch {
-      setPrivacy(null)
-      notify('기록을 초기화하지 못했어요.')
-    }
-  }
-
   function action(key) {
     if (key === 'logout') {
       saveDemo('signedIn', false, notify)
@@ -308,7 +274,6 @@ function Workspace({ restart }) {
       window.scrollTo({ top: 0 })
       return
     }
-    if (key === 'reset') return setPrivacy('confirm')
     if (key === 'finish') return setDemo(true)
     if (key === 'sample') {
       saveProfile(sample)
@@ -351,8 +316,8 @@ function Workspace({ restart }) {
   </div>
 
   return <div className="report-page" onKeyDown={event => { if (event.key === 'Escape') setMenu(false) }}>
-    <Sidebar settings={settings} path={path} navigate={navigate} track={track} status={status} open={menu} close={() => setMenu(false)} notify={notify} />
-    <Header key={path} practice={practice} alerts={alerts} navigate={navigate} action={action} settings={settings} person={person} title={pages[path]} openSidebar={() => setMenu(true)} />
+    <Sidebar path={path} navigate={navigate} track={track} status={status} open={menu} close={() => setMenu(false)} notify={notify} />
+    <Header key={path} practice={practice} alerts={alerts} navigate={navigate} action={action} person={person} title={pages[path]} openSidebar={() => setMenu(true)} />
     {path === '/profile' && <Profile key={query.toString()} profile={profile} save={saveProfile} finish={finishProfile} returning={query.has('returnTo')} notify={notify} />}
     {path === '/diagnosis' && <Diagnosis key={String(practice)} profile={person} caption={caption} list={list} status={status} navigate={navigate} analyze={query.has('analyze')} notify={notify} />}
     {path === '/companies' && <Companies key={query.toString()} caption={caption} list={list} selected={selected} score={status?.score ?? 68}
@@ -366,7 +331,6 @@ function Workspace({ restart }) {
       if (track) updatePlan(track)
     }} />}
     {demo && <div className="report track-page menu-overlay"><Demo name={person.name || '회원'} close={() => setDemo(false)} finish={completeDemo} /></div>}
-    {privacy && <Privacy confirm={privacy === 'confirm'} reset={reset} close={() => setPrivacy(null)} />}
     {toast && <div className="toast" role="status">{toast.message}</div>}
   </div>
 }
