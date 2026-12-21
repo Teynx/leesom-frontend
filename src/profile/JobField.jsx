@@ -1,6 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { BriefcaseBusiness, Check, ChevronDown } from 'lucide-react'
-import { jobOptions } from '../companies/catalog'
+import { careers, searchJobs } from './directory'
+
+const groups = careers.map(g => g.label)
+const back = '‹ 전체 직군'
 
 export default function JobField({ value, change, error }) {
   const input = useRef(null)
@@ -8,7 +11,8 @@ export default function JobField({ value, change, error }) {
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(-1)
   const [filter, setFilter] = useState('')
-  const options = jobOptions.filter(job => job.includes(filter.trim()))
+  const [group, setGroup] = useState(null)
+  const options = filter.trim() ? searchJobs(filter) : group ? [back, ...group.roles] : groups
   const expanded = open && options.length > 0
 
   useLayoutEffect(() => {
@@ -23,7 +27,7 @@ export default function JobField({ value, change, error }) {
     position()
     viewport.addEventListener('resize', position)
     return () => viewport.removeEventListener('resize', position)
-  }, [expanded, options.length])
+  }, [expanded, options.length, group])
 
   useEffect(() => {
     if (expanded && active >= 0) list.current.children[active].scrollIntoView({ block: 'nearest' })
@@ -31,11 +35,18 @@ export default function JobField({ value, change, error }) {
 
   function show() {
     setFilter('')
-    setActive(jobOptions.indexOf(value))
+    setActive(-1)
+    setGroup(null)
     setOpen(true)
   }
 
   function select(job) {
+    if (!filter.trim() && (!group || job === back)) {
+      setGroup(careers.find(g => g.label === job))
+      setActive(-1)
+      list.current.scrollTop = 0
+      return
+    }
     change(job)
     input.current.focus()
     setOpen(false)
@@ -48,7 +59,7 @@ export default function JobField({ value, change, error }) {
       event.preventDefault()
       if (!expanded) {
         show()
-        setActive(key === 'ArrowDown' ? 0 : jobOptions.length - 1)
+        setActive(key === 'ArrowDown' ? 0 : groups.length - 1)
         return
       }
       const last = options.length - 1
@@ -57,6 +68,7 @@ export default function JobField({ value, change, error }) {
       event.preventDefault()
       select(options[active])
     } else if (key === 'Escape') {
+      if (open) event.preventDefault()
       setOpen(false)
     }
   }
@@ -67,7 +79,7 @@ export default function JobField({ value, change, error }) {
     <label htmlFor="job">희망 직무</label>
     <div className="job-control">
       <BriefcaseBusiness size={18} aria-hidden="true" />
-      <input ref={input} id="job" name="job" role="combobox" autoComplete="off" required
+      <input ref={input} id="job" maxLength={150} name="job" role="combobox" autoComplete="off" required
         placeholder="직무 선택 또는 직접 입력" value={value}
         aria-expanded={expanded} aria-controls={expanded ? 'job-list' : undefined} aria-autocomplete="list"
         aria-activedescendant={expanded && active >= 0 ? 'job-' + active : undefined}
@@ -76,6 +88,7 @@ export default function JobField({ value, change, error }) {
         onChange={e => {
           change(e.target.value)
           setFilter(e.target.value)
+          setGroup(null)
           setActive(-1)
           setOpen(true)
         }} />
@@ -89,7 +102,7 @@ export default function JobField({ value, change, error }) {
         {options.map((job, i) => <li key={job} id={'job-' + i} role="option" aria-selected={job === value}
           className={i === active ? 'active' : undefined} onMouseDown={e => e.preventDefault()}
           onClick={() => select(job)}>
-          {job}{job === value && <Check size={16} />}
+          {job}{!group && !filter.trim() && <span aria-hidden="true">›</span>}{job === value && <Check size={16} />}
         </li>)}
       </ul>}
     </div>

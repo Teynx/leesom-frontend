@@ -3,10 +3,13 @@ export const endpoint = (import.meta.env?.VITE_SUPABASE_URL?.trim() ||
   'https://zeoowamwwdeuugupsgtn.supabase.co').replace(/\/+$/, '') + '/functions/v1/naeip/'
 
 const messages = {
+  network: '서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.',
+  timeout: '응답 시간이 길어졌어요. 잠시 후 다시 시도해 주세요.',
+  invalid_response: '서버 응답을 확인할 수 없어요. 잠시 후 다시 시도해 주세요.',
   handle: '아이디는 영문, 숫자, 밑줄로 4~24자까지 입력해 주세요.',
   credentials_format: '비밀번호는 8자 이상, 최대 72바이트까지 입력해 주세요.',
   handle_unavailable: '이미 사용 중인 아이디예요.',
-  invalid_credentials: '아이디와 비밀번호 또는 복구 코드를 확인해 주세요.',
+  invalid_credentials: '아이디와 비밀번호를 확인해 주세요.',
   unauthorized: '로그인이 만료됐어요. 다시 로그인해 주세요.',
   too_many_requests: '요청이 많아요. 잠시 후 다시 시도해 주세요.',
   quick_job: '직무는 150자 이내로 입력해 주세요.',
@@ -20,8 +23,8 @@ const messages = {
   plan: '준비 기간과 시간, 예산을 확인해 주세요.',
   profile_required: '먼저 상세 프로필을 저장해 주세요.',
   conflict: '이미 저장된 기록이에요. 새로고침해 확인해 주세요.',
-  revision_conflict: '다른 곳에서 기록이 변경됐어요. 입력 내용을 복사한 뒤 새로고침해 주세요.',
-  version_conflict: '서류가 변경됐어요. 수정 내용을 복사한 뒤 새로고침해 주세요.',
+  revision_conflict: '다른 곳에서 기록이 변경됐어요. 최신 기록을 확인한 뒤 수정 내용을 반영해 주세요.',
+  version_conflict: '다른 곳에서 서류가 변경됐어요. 이 화면의 수정 내용은 그대로 남아 있어요.',
   already_completed: '이미 완료한 활동이에요. 새로고침해 확인해 주세요.',
 }
 
@@ -61,12 +64,18 @@ export function createApi({ storage, request = fetch, expired = () => {} } = {})
         },
         body: JSON.stringify(body),
       })
-      const data = await response.json()
-      if (!response.ok) throw new ApiError(response.status, data.error)
+      let data
+      try { data = await response.json() }
+      catch (error) {
+        if (error.name !== 'SyntaxError') throw error
+        throw new ApiError(response.status, 'invalid_response')
+      }
+      if (!response.ok) throw new ApiError(response.status, data?.error)
+      if (data == null) throw new ApiError(response.status, 'invalid_response')
       return data
     } catch (error) {
       if (error instanceof ApiError) throw error
-      throw new ApiError(0, 'network')
+      throw new ApiError(0, error.name === 'TimeoutError' ? 'timeout' : 'network')
     }
   }
 
@@ -111,14 +120,20 @@ export function createApi({ storage, request = fetch, expired = () => {} } = {})
     hasSession: () => !!session,
     preview: quick => send('preview', { quick }),
     catalog: () => send('catalog'),
-    signup: credentials => send('signup', credentials),
-    recover: credentials => send('recover', credentials),
-    async login(credentials, quick) {
+    async signup(credentials) {
+      await send('signup', credentials)
+    },
+    async login(credentials, quick, registration) {
       const tokens = await send('login', credentials)
       clear()
       remember(tokens)
       try {
         const me = await call('me')
+        if (registration && !me.profile && me.revision === 0) {
+          const saved = await call('profile', { profile:registration.profile, revision:0 })
+          Object.assign(me, { profile:saved.profile, revision:saved.revision })
+        }
+        if (registration?.quick && !me.quick) quick = registration.quick
         if (quick) Object.assign(me, await call('quick', { quick, revision: me.revision }))
         return me
       } catch (error) {

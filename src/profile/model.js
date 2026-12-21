@@ -1,3 +1,4 @@
+import { college } from './directory.js'
 import { isQuick } from '../diagnosis/quick.js'
 import { defaultPlan } from '../simulation/forecast.js'
 import { sample } from './sample.js'
@@ -9,17 +10,31 @@ export const blankProfile = {
 export const labels = ['기본 정보', '학력 및 스펙', '활동 경험', '목표 설정']
 export const experienceTypes = ['공모전','대외활동','인턴','프로젝트','동아리','아르바이트','봉사활동','기타']
 
-export function completion(p) {
-  const filled = (...keys) => keys.every(k => String(p[k] ?? '').trim())
+// Keep step progress and the first invalid field in agreement.
+export function profileIssues(p) {
+  const missing = key => !String(p[key] ?? '').trim()
+  const range = (key,min,max) => !Number.isInteger(p[key]) || p[key] < min || p[key] > max
+  const repeat = (key, other) => {
+    const i = p[key].findIndex(row => !row.name.trim() || !row[other]?.trim())
+    if (i !== -1) return key + i + (p[key][i].name.trim() ? other : 'name')
+  }
   return [
-    filled('name','region') && p.age > 0 && p.age <= 120 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(p.email),
-    filled('school','major','graduation','grade') && p.grade >= 0 && +p.grade <= +p.scale &&
-      p.languages.every(l => l.name.trim() && l.score.trim()) && p.certificates.every(c => c.name.trim() && c.date),
-    p.experiences.length > 0,
-    filled('scale','job','industry','size','salary','budget') && Number.isInteger(p.period) && p.period >= 1 && p.period <= 12
-      && Number.isInteger(p.hours) && p.hours >= 1 && p.hours <= 40 && Number.isInteger(p.budget)
-      && p.budget >= 0 && p.budget <= 2000000 && p.salary > 0,
+    (missing('name') && 'name') || (p.birthYear != null
+      ? (!(p.birthYear < new Date().getFullYear() && p.birthYear >= new Date().getFullYear()-120) && 'birthYear')
+      : (!(p.age > 0 && p.age <= 120) && 'age')) ||
+      (missing('region') && 'region') || (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(p.email) && 'email'),
+    (college(p.degree) ? ['school','major','graduation'] : ['school','graduation']).find(missing) ||
+      (!(p.degree && p.grade === null) && (missing('grade') || !(p.grade >= 0 && +p.grade <= +p.scale)) && 'grade') ||
+      repeat('languages','score') || repeat('certificates','date'),
+    !p.experiences.length && 'experiences',
+    ['scale','job','industry','size'].find(missing) || (p.salary !== null && !(p.salary > 0) && 'salary') ||
+      (range('period',1,12) && 'period') || (range('hours',1,40) && 'hours') ||
+      (range('budget',0,2000000) && 'budget'),
   ]
+}
+
+export function completion(p) {
+  return profileIssues(p).map(issue => !issue)
 }
 
 export const isProfile = p => p && (p.quick === undefined || isQuick(p.quick)) && ['languages','certificates','experiences','skills'].every(k => Array.isArray(p[k])) &&

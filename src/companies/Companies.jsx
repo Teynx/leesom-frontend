@@ -1,13 +1,14 @@
+import { EmptyState } from '../shared/feedback'
 import { useState } from 'react'
-import { ArrowRight, Heart, X } from 'lucide-react'
+import { ArrowRight, Heart, SearchX, X } from 'lucide-react'
 import Section from '../report/Section'
 import { demand, filters, level, levels, matches, tags } from './analysis'
 import './companies.css'
 import Details from './Details'
 
 function Analysis({ selected, toggle, score, go, explore }) {
-  if (!selected.length) return <Section title="관심 기업이 없어요" className="wide">
-    <button className="text-action" onClick={explore}>기업 탐색<ArrowRight size={16} /></button>
+  if (!selected.length) return <Section title="관심 기업" className="wide">
+    <EmptyState icon={Heart} action="기업 탐색" onAction={explore}>아직 관심 기업이 없어요.</EmptyState>
   </Section>
   return <Section title="관심 기업의 공통 요구 역량" className="wide"
     extra={<button className="text-action" onClick={go}>맞춤 성장 시뮬레이션 시작하기<ArrowRight size={16} /></button>}>
@@ -67,7 +68,7 @@ export default function Companies({ caption, list, selected, toggle, score, quer
         <div className="switch company-tabs">{['전체', ...levels].map((label,i) =>
           <button key={label} aria-pressed={i ? filter.level === label : !filter.level}
             onClick={() => setFilter({ ...filter, level: i ? label : '' })}>{label}</button>)}</div>
-        {!rows.length && <p>검색 결과가 없어요.</p>}
+        {!rows.length && <EmptyState icon={SearchX} action="필터 초기화" onAction={reset}>검색 결과가 없어요.</EmptyState>}
         {rows.map(({c,i,title}) => <div className="company-row" key={c.name + i}>
           <button className="company-open" onClick={() => { setDetail(c); setJob(i) }}>
             <span className="company-icon" aria-hidden="true">{c.name[0]}</span>

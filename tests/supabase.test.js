@@ -112,3 +112,37 @@ test('예시 화면은 계정별로 분리하고 기존 로그인 표시를 인�
   assert.notEqual(demoKey('naeipfit.profile.v1'), key)
   assert.equal(createApi({ storage:{ getItem:() => 'true' } }).hasSession(),false)
 })
+
+test('시간 초과와 잘못된 서버 응답을 네트워크 오류와 구분한다', async () => {
+  const timeout = createApi({ request:async () => { throw new DOMException('timeout', 'TimeoutError') } })
+  await assert.rejects(timeout.catalog(), { code:'timeout' })
+  for (const response of [new Response('<html></html>', { status:502 }), json(null)]) {
+    const api = createApi({ request:async () => response })
+    await assert.rejects(api.catalog(), { code:'invalid_response', status:response.status })
+  }
+})
+
+test('서류 저장 충돌 시 오류 코드를 유지하고 자동 재저장하지 않는다', async () => {
+  const config = setup(({ path }) => path === 'me' ? json({}) : json({ error:'version_conflict' },409))
+  const api = createApi(config)
+  await api.login({})
+  await assert.rejects(api.call('documents',{ version:1 }), { code:'version_conflict', status:409 })
+  assert.equal(config.calls.filter(c => c.path === 'documents').length,1)
+  assert.ok(api.hasSession())
+})
+
+test('가입 시 초기 저장을 놓치면 인증 후 빈 계정에만 재시도한다', async () => {
+  const profile = { name:'가상', job:quick.job }
+  const config = setup(({path,data}) => {
+    if (path === 'me') return json({revision:0,profile:null})
+    if (path === 'profile') return json({revision:1,profile:data.profile})
+    if (path === 'quick') return json({revision:2,quick:data.quick})
+  })
+  const api = createApi(config)
+  const me = await api.login({},undefined,{profile,quick})
+  assert.deepEqual(me,{profile,quick,revision:2})
+  assert.equal(config.calls.at(-1).data.revision,1)
+  const existing = setup(() => json({revision:1,profile,quick}))
+  await createApi(existing).login({},undefined,{profile,quick})
+  assert.deepEqual(existing.calls.map(c=>c.path),['login','me'])
+})

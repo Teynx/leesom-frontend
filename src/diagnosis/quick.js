@@ -1,16 +1,17 @@
+import { roleSkills as skillsFor, careerFor } from '../profile/directory.js'
+
 // 간편 진단은 입력한 개수만 보관한다. 활동명, 자격증, 작업물은 상세 프로필에서 받는다.
 export const experienceLabels = ['아직 없어요', '1개', '2~3개', '4개 이상']
 export const outcomeLabels = ['아직 없어요', '1개', '2개 이상']
 export const credentials = ['어학 성적', '직무 관련 자격증']
 export const portfolioLabels = ['아직 없어요', '준비 중이에요', '바로 제출할 수 있어요']
 
-export function skillsFor(job) {
-  if (/개발|엔지니어|프로그래|백엔드|프론트/.test(job)) return ['Git', 'JavaScript', 'Python', 'Java', 'SQL', '클라우드']
-  if (/디자인|디자이너|UI|UX/i.test(job)) return ['Figma', 'Photoshop', 'Illustrator', '프로토타이핑', '사용자 조사', '디자인 시스템']
-  if (/데이터|퍼포먼스|분석/.test(job)) return ['SQL', 'Excel', 'Python', 'GA4', 'Tableau', 'A/B 테스트']
-  if (/콘텐츠|SNS/i.test(job)) return ['SNS 운영', '카피라이팅', 'Photoshop', 'Figma', '영상 편집', 'GA4']
-  if (/마케팅|기획|광고|브랜드/.test(job)) return ['시장 조사', '광고 운영', 'GA4', 'Excel', '콘텐츠 기획', 'Figma']
-  return ['Excel', 'PowerPoint', '자료 조사', '문서 작성', '데이터 분석', '프로젝트 관리']
+export { skillsFor }
+
+export function proofLabel(job) {
+  const group = careerFor(job)
+  return !group || ['디자인','콘텐츠','개발','기획','마케팅'].includes(group.family)
+    ? '포트폴리오' : '경험 증빙'
 }
 
 function validChoices(values, choices) {
@@ -45,6 +46,10 @@ export function quickReport(q, report) {
   ]
   if (report) {
     for (const item of items) Object.assign(item, report.items.find(row => row.label === item.label))
+  }
+  if (proofLabel(q.job) === '경험 증빙') {
+    items[4].label = '경험 증빙'
+    items[4].tip = '실습 기록이나 업무 결과를 보여 줄 자료를 한 가지 정리해 보세요.'
   }
   const priorities = items.filter(item => item.points < item.max)
     .sort((a, b) => (b.max - b.points) - (a.max - a.points))

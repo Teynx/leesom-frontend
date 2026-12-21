@@ -4,7 +4,7 @@ import Clover from '../shared/Clover'
 import { months } from '../report/data'
 import { activities, newCompanies } from './activities'
 
-export function Panel({ title, close, children, className = '' }) {
+export function Panel({ title, close, children, className = '', locked = false }) {
   const ref = useRef(null)
   useEffect(() => {
     const dialog = ref.current
@@ -16,11 +16,11 @@ export function Panel({ title, close, children, className = '' }) {
     ref.current.querySelector('h2').focus()
   }, [title])
   return <dialog ref={ref} className={className} aria-labelledby="track-title"
-    onCancel={close} onClick={e => { if (e.target === ref.current) close() }}>
+    onCancel={locked ? e => e.preventDefault() : close} onClick={e => { if (!locked && e.target === ref.current) close() }}>
     <div>
       <div className="section-heading">
         <h2 tabIndex={-1} id="track-title">{title}</h2>
-        <button aria-label="닫기" onClick={close}><X /></button>
+        {!locked && <button aria-label="닫기" onClick={close}><X /></button>}
       </div>
       {children}
     </div>

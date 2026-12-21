@@ -1,3 +1,4 @@
+import { EmptyState } from '../shared/feedback'
 import { useState } from 'react'
 import { ArrowRight, ChevronDown, Circle, CircleCheck, CircleDot, CalendarClock, Plus } from 'lucide-react'
 import Section from '../report/Section'
@@ -166,8 +167,8 @@ export default function Track({ practice, query, person, caption, navigate, plan
       </div>}
     </div>
     <div className="report-grid">
-      {!plan ? <Section title="아직 성장 트랙이 없어요" className="wide evaluation">
-        <button className="text-action" onClick={edit}>성장 시뮬레이션<ArrowRight size={16} /></button>
+      {!plan ? <Section title="등록한 활동" className="wide evaluation">
+        <EmptyState action="성장 시뮬레이션" onAction={edit}>아직 성장 트랙이 없어요.</EmptyState>
       </Section> : <>
         <Overview plan={plan} status={status} progress={progress} update={update} />
         <div className="wide switch" id="track-tabs">

@@ -1,0 +1,79 @@
+.first-visit .auth-dialog { animation: track-appear .2s ease-out; }
+@media (width > 680px) {
+  .first-visit .auth-dialog { width: min(420px, 94vw); border-radius: 12px; }
+  .first-visit .auth-dialog > div { padding: 36px; }
+  .first-visit .auth-dialog .section-heading { margin-bottom: 26px; }
+}
+.auth-dialog .section-heading h2 { font-size: 26px; font-weight: 730; gap: 10px; }
+.auth-dialog .section-heading h2::before {
+  content: '';
+  width: 28px;
+  height: 28px;
+  background: url('/favicon.svg') center / contain no-repeat;
+}
+.auth-dialog .section-heading button { margin-right: -8px; color: var(--muted); }
+.auth-form, .auth-form label, .auth-password { display: grid; min-width: 0; }
+.auth-form { gap: 20px; grid-template-columns: minmax(0, 1fr); }
+.auth-form label, .auth-password { gap: 7px; font-size: 14px; font-weight: 570; }
+.auth-score {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: -8px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--rule);
+  font-weight: 550;
+}
+.auth-score strong { color: var(--deep); white-space: nowrap; font-size: 18px; }
+.auth-dialog .auth-form input[name] {
+  width: 100%;
+  height: 48px;
+  padding-inline: 13px;
+  font-size: 16px;
+  font-weight: 420;
+}
+.auth-dialog .auth-form input:focus { border-color: var(--green); }
+.auth-password > div { position: relative; }
+.auth-dialog .auth-form input[name=password] { padding-right: 48px; }
+.auth-password > div button { position: absolute; inset: 0 0 0 auto; width: 46px; color: var(--muted); }
+.auth-switch:hover { text-decoration: underline; }
+.auth-form small { margin-top: -6px; }
+.auth-switch { color: var(--deep); font-size: 14px; font-weight: 620; justify-self: center; min-height: 32px; }
+.auth-dialog .auth-form input[name][aria-invalid=true] { border-color: #b7653f; }
+.auth-form .fb-field-error { margin-top: 0; }
+.auth-welcome .section-heading h2 { justify-content: center; }
+.auth-welcome .section-heading h2::before { display: none; }
+.auth-welcome [role=status] {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  color: var(--muted);
+  font-size: 14px;
+  animation: track-appear .25s ease-out;
+}
+.auth-welcome .fit-clover { margin: 0; width: 58px; }
+.auth-welcome .fit-clover g { animation-duration: .28s; }
+.auth-welcome .fit-clover g:nth-of-type(2) { animation-delay: .09s; }
+.auth-welcome .fit-clover g:nth-of-type(3) { animation-delay: .18s; }
+.auth-welcome .fit-clover g:nth-of-type(4) { animation-delay: .27s; }
+.signup-steps, .signup-fields, .signup-progress { display: grid; gap: 16px; min-width: 0; }
+.signup-progress { gap: 10px; }
+.signup-progress small { font-size: 13px; color: var(--deep); font-weight: 620; }
+.signup-progress progress { width: 100%; height: 4px; border: 0; appearance: none; background: var(--line); }
+.signup-progress progress::-webkit-progress-bar { background: var(--line); }
+.signup-progress progress::-webkit-progress-value { background: var(--green); }
+.signup-progress progress::-moz-progress-bar { background: var(--green); }
+.signup-progress h3 { font-size: 19px; font-weight: 680; line-height: 1.4; margin: 8px 0 0; outline: none; }
+.signup-fields { animation: visit-notice .18s ease-out; }
+.signup-fields select { width: 100%; min-width: 0; height: 48px; border-radius: 6px; font: inherit; font-size: 16px; background: white; border: 1px solid var(--rule); padding-inline: 10px; }
+.signup-grade { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.signup-choices, .school-options { display: grid; border-top: 1px solid var(--rule); }
+.signup-choices button, .school-options button { justify-content: space-between; min-height: 45px; padding-inline: 10px; border-bottom: 1px solid var(--line); font-size: 15px; }
+.signup-choices button:is(:hover,[aria-pressed=true]), .school-options button:hover { background: var(--mint); color: var(--deep); }
+.school-options { max-height: 145px; overflow-y: auto; margin-top: -12px; }
+.signup-steps .job-control ul, .signup-steps .job-control ul.above { position: static; margin-top: 4px; }
+.signup-steps .job-control > button { height: 48px; }
+@media (prefers-reduced-motion: reduce) { .signup-fields { animation: none; } }
+.signup-steps .visit-options { margin: 0 0 12px; }
+.signup-steps .visit-options button { min-height: 44px; font-size: 15px; }

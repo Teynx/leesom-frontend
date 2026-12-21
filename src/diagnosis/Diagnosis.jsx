@@ -69,7 +69,7 @@ function Readiness({ profile, caption, navigate, report }) {
   const job = profile.quick?.job ?? profile.job
   return <main className="report fit-page diagnosis">
     <div className="page-title">
-      <div><h1>취업 준비도 보고서</h1><p>{profile.quick ? job : caption}</p></div>
+      <div><h1>취업 준비도 보고서</h1><p>{profile.quick ? [profile.name, job].filter(Boolean).join(' · ') : caption}</p></div>
       <div className="actions">
         <button className="secondary" onClick={() => navigate('/profile')}>프로필 수정</button>
         <button className="secondary" onClick={() => navigate('/simulation')}>성장 시뮬레이션</button>
@@ -79,6 +79,9 @@ function Readiness({ profile, caption, navigate, report }) {
     <div className="report-grid">
       <Section title="나의 취업 준비도">
         <Gauge score={score} />
+        {profile.job === job && !!profile.education?.evaluated && <p className="fit-note">
+          {profile.school} · {profile.graduation}<br />희망 직무의 가상 공고 {profile.education.evaluated}건 중 {profile.education.meets}건의 필수 학력 조건을 충족해요.
+        </p>}
         <p className="diagnosis-role">{profile.quick ? '간편 진단' : [job, profile.industry].filter(Boolean).join(' · ')}</p>
       </Section>
       <Section title="항목별 점수" extra={<small>받은 점수 / 배점</small>}>
@@ -92,7 +95,7 @@ function Readiness({ profile, caption, navigate, report }) {
       <Section title="점수는 어떻게 계산하나요?" className="evaluation">
         {profile.quick ? <>
           <p>직무 경험은 1개 10점, 2~3개 20점, 4개 이상 25점이에요. 성과를 설명할 수 있는 경험은 건당 10점씩 최대 20점이에요.</p>
-          <p>기술은 하나에 5점씩 최대 25점, 어학 성적과 자격증은 각각 5점이에요. 포트폴리오는 준비 중이면 10점, 제출할 수 있으면 20점이에요.</p>
+          <p>기술은 하나에 5점씩 최대 25점, 어학 성적과 자격증은 각각 5점이에요. 포트폴리오나 경험 증빙은 준비 중이면 10점, 제출할 수 있으면 20점이에요.</p>
           <p>프로필을 완성하고 진단을 다시 시작하면 상세 이력으로 계산해요.</p>
         </> : <>
           <p>지원 목표는 직무·산업·기업 규모별로 5점, 활동은 한 건에 15점씩 최대 25점이에요. 성과를 적은 활동의 비율에 따라 최대 20점을 받아요.</p>
