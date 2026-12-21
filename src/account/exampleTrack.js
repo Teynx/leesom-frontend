@@ -18,15 +18,19 @@ const outcomes = {
   portfolio: ['동료 두 명에게 초안을 보여 준 뒤 팀 성과와 직접 맡은 일을 구분해 적었습니다.', '대표 프로젝트 2건을 담은 포트폴리오를 완성했습니다.', 'PPT, PDF'],
 }
 
+const exampleMonths = 6
+export const usesExamples = (me, period) => me.isTestAccount && period >= exampleMonths
+
 export function trackRequest(me, model, draft) {
-  if (!me.isTestAccount || !draft.period) return { track:draft, draft }
-  const track = { ...draft, period:6 }
-  const saved = progressAt(me.growth, 6)
+  const { period } = draft
+  const request = { track:draft, draft }
+  if (!usesExamples(me, period)) return request
+  const saved = progressAt(me.growth, period)
   const records = { ...saved.records }
   const moods = { ...saved.moods }
-  for (let i=1; i<=6; i++) moods[i] ??= [...months[i].mood]
-  for (const { id, month, required } of scheduleFor(6, saved)) {
-    if (!required || records[id]) continue
+  for (let i=1; i<=exampleMonths; i++) moods[i] ??= [...months[i].mood]
+  for (const { id, month, required } of scheduleFor(exampleMonths, saved)) {
+    if (!required || month > exampleMonths || records[id]) continue
     const activity = model.items[id]
     const base = exampleRecord(id, month, saved.team, activity)
     const [solution, achievement, tools] = outcomes[id]
@@ -36,13 +40,13 @@ export function trackRequest(me, model, draft) {
   const companies = model.selected.length ? model.selected : model.list.slice(0,4)
   const job = model.list.flatMap(c=>c.jobs).find(j=>j.id===me.growth?.exampleJobId)
     ?? (companies.find(c=>c.target) ?? model.list[0]).jobs[0]
-  return { track, draft:track, period:6, progress:{ ...saved, records, moods },
+  return { ...request, period, progress:{ ...saved, records, moods },
     example:{ jobId:job.id, companies:companies.slice(0,4).map(c=>c.id) } }
 }
 
 export async function fillExampleDocuments(api, me, model) {
   const jobId = me.growth?.exampleJobId
-  if (!me.isTestAccount || !jobId || model.plan?.period !== 6) return
+  if (!jobId || !usesExamples(me, model.plan?.period)) return
   const company = model.list.find(c=>c.jobs.some(j=>j.id===jobId))
   const job = company.jobs.find(j=>j.id===jobId)
   const documents = await api.call('documents')

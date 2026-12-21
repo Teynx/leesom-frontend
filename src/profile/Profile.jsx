@@ -2,7 +2,6 @@ import { ErrorState, LoadingButton } from '../shared/feedback'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, Check, Circle } from 'lucide-react'
 import Section from '../report/Section'
-import { Panel, Steps } from '../track/Dialogs'
 import { ProfileFields } from './Fields'
 import { blankProfile, profileIssues, labels } from './model'
 import { experienceLabels, portfolioLabels, proofLabel } from '../diagnosis/quick'
@@ -12,7 +11,6 @@ import './profile.css'
 export default function Profile({ quick, profile, save, finish, returning, tags, busy, saving, error }) {
   const [step,setStep] = useState(0)
   const [draft,setDraft] = useState(null)
-  const [loading,setLoading] = useState(false)
   const p = profile ?? blankProfile
   const issues = profileIssues(p)
   const done = issues.map(issue => !issue)
@@ -28,7 +26,6 @@ export default function Profile({ quick, profile, save, finish, returning, tags,
   const submitLabel = basicOnly ? '프로필 저장' : 'AI 취업 진단 시작'
   function fill() {
     setInvalid(null)
-    setLoading(false)
     setDraft(null)
     save(sample)
     setStep(0)
@@ -56,7 +53,7 @@ export default function Profile({ quick, profile, save, finish, returning, tags,
         {issue === 'experiences' && <ErrorState inline error="활동 유형을 선택하고 경험을 한 개 이상 등록해 주세요." />}
         {issue === 'draft' && <ErrorState inline error="편집 중인 활동을 등록하거나 취소해 주세요." />}
         <ProfileFields invalid={issue} tags={tags} step={step} profile={p} save={value => { setInvalid(null); save(value) }}
-          draft={draft} setDraft={value => { setInvalid(null); setDraft(value) }} analyze={() => setLoading(true)} />
+          draft={draft} setDraft={value => { setInvalid(null); setDraft(value) }} />
         <div className="actions track-buttons">
           {step > 0 && <button className="secondary" onClick={() => setStep(step-1)}>이전 단계</button>}
           {step < 3 ? <button onClick={() => setStep(step+1)}>다음 단계<ArrowRight size={16} /></button>
@@ -77,8 +74,5 @@ export default function Profile({ quick, profile, save, finish, returning, tags,
         {!profile && <button className="text-action" onClick={fill}>김민지 프로필로 시작하기</button>}
       </Section>
     </div>
-    {loading && <Panel title="이력서 분석 중" className="fit-modal" close={() => setLoading(false)}>
-      <Steps analysis interval={700} finish={fill} labels={['기본 정보 확인', '학력과 보유 기술 분석', '활동 경험과 목표 정리']} />
-    </Panel>}
   </main>
 }

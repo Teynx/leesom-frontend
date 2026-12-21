@@ -153,7 +153,7 @@ function Advice({ plan, result, apply, projections, initial }) {
   </Section>
 }
 
-export default function Simulation({ caption, selected, navigate, plan, setPlan, createTrack, projections = defaults, busy, extra, testAccount }) {
+export default function Simulation({ caption, selected, navigate, plan, setPlan, createTrack, projections = defaults, busy, extra }) {
   const [dialog, setDialog] = useState(null)
   const { period } = plan
   const result = projections[period]
@@ -164,13 +164,11 @@ export default function Simulation({ caption, selected, navigate, plan, setPlan,
 
   return <main className="report simulation">
     <div className="page-title">
-      <div><h1>성장 시뮬레이션</h1><p>{caption}</p>
-        {testAccount && <p>테스트 계정은 트랙을 만들면 6개월 활동과 지원 서류 예시가 저장되고 성장 리포트가 열려요.</p>}
-      </div>
+      <div><h1>성장 시뮬레이션</h1><p>{caption}</p></div>
       <div className="actions">
         <button className="sim-compare" onClick={() => setDialog('compare')}>기간별 상세 비교</button>
         <button disabled={!period || busy} onClick={() => setDialog('generate')}>
-          {period ? `${testAccount ? 6 : period}개월 성장 트랙 생성` : '기간을 선택하세요'}<ArrowRight size={16} />
+          {period ? `${period}개월 성장 트랙 생성` : '기간을 선택하세요'}<ArrowRight size={16} />
         </button>
       </div>
     </div>

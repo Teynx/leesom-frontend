@@ -3,7 +3,7 @@ import { ErrorState, Spinner } from '../shared/feedback'
 import { useResource } from '../shared/feedback/useResource'
 import PageSkeleton from './PageSkeletons'
 import { conditions, journey } from './journey'
-import { fillExampleDocuments, trackRequest } from './exampleTrack'
+import { fillExampleDocuments, trackRequest, usesExamples } from './exampleTrack'
 import Profile from '../profile/Profile'
 import { identity, blankProfile } from '../profile/model'
 import { sample } from '../profile/sample'
@@ -55,6 +55,7 @@ function Workspace({ api, me, setMe, path, title, navigate, query, logout, Sideb
   const caption = identity(person)
   const { plan, progress, status, list, selected } = example ? demoModel(example) : personal
   const simulation = example?.draft ?? draft
+  const exampleJobId = !practice && usesExamples(me,plan?.period) && me.growth?.exampleJobId
   const busy = !!pending || reload
   useEffect(() => {
     if (!toast) return
@@ -173,7 +174,6 @@ function Workspace({ api, me, setMe, path, title, navigate, query, logout, Sideb
     if (path === '/diagnosis') return <Diagnosis {...common} profile={person} analyze={query.has('analyze')}
       account={practice ? null : personal} quick={me.quick} />
     if (path === '/simulation') return <Simulation {...common} plan={simulation} createTrack={createTrack}
-      testAccount={!practice && me.isTestAccount}
       busy={busy} projections={practice ? undefined : personal.projections}
       setPlan={practice ? next=>setExample({ ...example,draft:next }) : setDraft} />
     if (path === '/track') return <Track {...common} practice={practice} person={person} plan={plan} progress={progress}
@@ -191,7 +191,7 @@ function Workspace({ api, me, setMe, path, title, navigate, query, logout, Sideb
       <PersonalReport model={personal} profile={person} navigate={navigate} />
     if (path === '/documents') {
       const props = { ...common, profile:person, interests:selected.map(c=>c.name),
-        exampleJobId:!practice && me.isTestAccount && me.growth?.exampleJobId }
+        exampleJobId }
       return practice ? <Documents {...props} /> : <AccountDocuments {...props} api={api} cache={sessionDrafts} current={personal.current} baseline={personal.initial} />
     }
   }
@@ -200,7 +200,7 @@ function Workspace({ api, me, setMe, path, title, navigate, query, logout, Sideb
       open={open} close={()=>setMenu(false)} notify={notify} />
     <Header key={path} practice={practice} alerts={alerts} navigate={navigate} action={stage} person={person} title={title} openSidebar={()=>setMenu(true)} />
     {practice && <div className="account-return">예시 화면 · 내 계정 기록과 분리돼요.<button className="text-action" onClick={()=>stage('restore')}>내 계정으로 돌아가기</button></div>}
-    {!practice && me.isTestAccount && me.growth?.exampleJobId && ['/report','/track','/documents'].includes(path) &&
+    {exampleJobId && ['/report','/track','/documents'].includes(path) &&
       <div className="account-return">테스트 계정 · 6개월 활동과 지원 서류에 예시 데이터가 포함돼요.</div>}
     {failure && <div className="account-error"><ErrorState inline {...failure} /></div>}
     {pending && <div className="saving-account"><Spinner size={18} label="계정에 저장 중" /></div>}

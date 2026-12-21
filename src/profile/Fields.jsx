@@ -25,7 +25,7 @@ function Field({ label, value, change, options, area, ...props }) {
   </label>
 }
 
-function Basic({ field, analyze, profile, patch }) {
+function Basic({ field, profile }) {
   return <>
     <div className="profile-pair">{field('name','이름',{maxLength:16})}{profile.birthYear != null
       ? field('birthYear','출생연도',{ type:'number', min:year-120, max:year-1 })
@@ -34,11 +34,6 @@ function Basic({ field, analyze, profile, patch }) {
     {field('email','이메일',{type:'email'})}
     {field('phone','연락처 (선택)',{type:'tel'})}
     {field('portfolio','포트폴리오 URL (선택)',{type:'url'})}
-    {analyze && <div className="track-links">
-      <button className="text-action" onClick={analyze}>김민지 이력서 불러오기</button>
-      <button className="text-action" onClick={() => patch({ attachment:!profile.attachment })}>
-        {profile.attachment ? '포트폴리오.pdf 삭제' : '포트폴리오 첨부'}</button>
-    </div>}
   </>
 }
 
@@ -163,11 +158,11 @@ function Goals({ field, profile, patch }) {
   </>
 }
 
-export function ProfileFields({ invalid, step, profile: p, save, draft, setDraft, analyze, tags }) {
+export function ProfileFields({ invalid, step, profile: p, save, draft, setDraft, tags }) {
   const patch = values => save({ ...p, ...values })
   const field = (key,label,options) => <Field label={label} name={key} value={p[key] ?? ''} change={v => patch({[key]:v === '' && (key === 'salary' || (key === 'grade' && p.degree)) ? null : v})} {...options} />
   return <InvalidField.Provider value={invalid}><div className="profile-fields">
-    {step === 0 && <Basic field={field} profile={p} patch={patch} analyze={analyze} />}
+    {step === 0 && <Basic field={field} profile={p} />}
     {step === 1 && <Education field={field} profile={p} patch={patch} />}
     {step === 2 && <Experiences job={p.job} tags={tags} rows={p.experiences} change={experiences => patch({ experiences })} draft={draft} setDraft={setDraft} />}
     {step === 3 && <Goals field={field} profile={p} patch={patch} />}

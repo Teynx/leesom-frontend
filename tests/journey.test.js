@@ -46,10 +46,43 @@ const exampleMarket={...market,rows:[{id:'c01',name:'가상기업',industry:'정
 const exampleMe={profile:{...sample,job:'프론트엔드 개발자',experiences:[]},isTestAccount:true,activities:[],favorites:[]}
 const modelFor=me=>journey(me,exampleMarket,{contests:[]})
 
-test('ordinary accounts only create their chosen plan, test accounts fill six months without replacing edits',()=>{
-  const draft={...defaultPlan,period:4}
+test('only test accounts with a selected duration of six months or more get examples',async()=>{
+  const me={...exampleMe,growth:{exampleJobId:'j1',periods:{}}}
+  for(let period=1;period<=12;period++){
+    const draft={...defaultPlan,period}
+    const model=modelFor(me)
+    assert.deepEqual(trackRequest({...me,isTestAccount:false},model,draft),{track:draft,draft})
+    const body=trackRequest(me,model,draft)
+    assert.deepEqual(body.track,draft)
+    assert.deepEqual(body.draft,draft)
+    if(period<6){
+      assert.deepEqual(body,{track:draft,draft})
+      await fillExampleDocuments({call:()=>assert.fail('short track must not load or create documents')},me,{plan:draft})
+      continue
+    }
+    assert.equal(body.period,period)
+    assert.equal(Object.keys(body.progress.records).length,9)
+    assert.deepEqual(Object.keys(body.progress.moods),['1','2','3','4','5','6'])
+    const active=modelFor({...me,growth:{track:draft,periods:{[period]:body.progress}}})
+    assert.equal(active.history.length,period+1)
+    assert.equal(active.status.done,9)
+    assert.ok(active.history.slice(7).every(m=>!m.mood && !m.activities.length))
+  }
+})
+
+test('long tracks keep their own edits and leave rescheduled tasks after month six pending',()=>{
+  const draft={...defaultPlan,period:12}
+  const saved={...emptyProgress(),moods:{8:[1,2,3,4,5]},schedule:{contest:8}}
+  const me={...exampleMe,growth:{track:defaultPlan,periods:{12:saved}}}
+  const body=trackRequest(me,modelFor(me),draft)
+  assert.equal(body.progress.records.contest,undefined)
+  assert.equal(body.progress.schedule.contest,8)
+  assert.deepEqual(body.progress.moods[8],saved.moods[8])
+})
+
+test('six-month test accounts fill missing data without replacing edits',()=>{
+  const draft=defaultPlan
   const model=modelFor(exampleMe)
-  assert.deepEqual(trackRequest({...exampleMe,isTestAccount:false},model,draft),{track:draft,draft})
   const body=trackRequest(exampleMe,model,draft)
   assert.equal(body.track.period,6)
   assert.deepEqual(body.example,{jobId:'j1',companies:['c01']})
