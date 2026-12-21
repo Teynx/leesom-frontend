@@ -1,0 +1,79 @@
+import { useEffect, useRef, useState } from 'react'
+import { Check, Circle, CircleDot, X } from 'lucide-react'
+import { companies } from '../report/data'
+import { comparisonPeriods, forecast, periodLabel, won } from './forecast'
+
+const rows = [
+  ['취업 경쟁력', m => `${m.score}점`],
+  ['마케팅 직무 순위', m => `상위 ${m.rank}%`],
+  ['추천 기업', m => `${m.companies}곳`],
+  ['추천 채용 공고', m => `${m.jobs}건`],
+  ['TOEIC', m => `${m.toeic}점`],
+  ['추가 공모전', m => `${m.contests}회`],
+  ['추가 자격증', m => `${m.certificates}개`],
+  ['추가 인턴', m => `${m.internships}회`],
+  ['예상 준비 비용', m => won(m.cost)],
+  ...companies.map(([name], i) => [`${name} 적합도`, m => `${m.fit[i]}%`]),
+]
+
+function Modal({ title, close, children, className }) {
+  const ref = useRef(null)
+  useEffect(() => { ref.current.showModal() }, [])
+  return <dialog ref={ref} className={className} aria-labelledby="sim-title" onClose={close}
+    onClick={event => { if (event.target === ref.current) ref.current.close() }}>
+    <div>
+      <div className="section-heading">
+        <h2 id="sim-title">{title}</h2>
+        <button aria-label="닫기" onClick={() => ref.current.close()}><X /></button>
+      </div>
+      {children}
+    </div>
+  </dialog>
+}
+
+export function Comparison({ period, close }) {
+  const points = comparisonPeriods(period).map(forecast)
+  const highlight = point => point.period === period ? 'selected' : undefined
+  return <Modal title="기간별 상세 비교" close={close} className="sim-table">
+    <div className="sim-scroll" tabIndex={0} role="region" aria-label="준비 기간별 예상 지표">
+      <table>
+        <thead><tr>
+          <th scope="col">항목</th>
+          {points.map(point => <th key={point.period} className={highlight(point)} scope="col">
+            {periodLabel(point.period)}
+          </th>)}
+        </tr></thead>
+        <tbody>{rows.map(([name, format]) => <tr key={name}>
+          <th scope="row">{name}</th>
+          {points.map(point => <td key={point.period} className={highlight(point)}>{format(point)}</td>)}
+        </tr>)}</tbody>
+      </table>
+    </div>
+  </Modal>
+}
+
+const steps = ['희망 직무의 핵심 역량 분석', '관심 기업 4곳의 공통 조건 분석', '활동 일정 및 예산 조정', '맞춤형 성장 로드맵 구성']
+
+export function Generating({ close, createTrack }) {
+  const [step, setStep] = useState(0)
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (step === steps.length) createTrack()
+      else setStep(step + 1)
+    }, step === steps.length ? 350 : 600)
+    return () => clearTimeout(timer)
+  }, [step, createTrack])
+
+  return <Modal title="성장 트랙 생성" close={close} className="sim-loading">
+    <img src="/favicon.svg" width="42" height="42" alt="" />
+    <h3>민지님만의 성장 트랙을 만들고 있어요.</h3>
+    <ol aria-live="polite">
+      {steps.map((label, i) => {
+        const Icon = i < step ? Check : i === step ? CircleDot : Circle
+        return <li key={label} className={i <= step ? 'selected' : undefined} aria-current={i === step ? 'step' : undefined}>
+          <Icon size={16} />{label}
+        </li>
+      })}
+    </ol>
+  </Modal>
+}

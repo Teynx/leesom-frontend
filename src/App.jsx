@@ -4,6 +4,32 @@ import {
   ChevronRight, CircleHelp, Files, Menu, Route, Settings, Sprout, UserRound, X,
 } from 'lucide-react'
 import Report from './report/Report'
+import Simulation from './simulation/Simulation'
+import Track from './track/Track'
+import { defaultPlan } from './simulation/forecast'
+import { finishDemo, readProgress, statusFor, writeProgress } from './track/progress'
+import { readPlan, savePlan } from './simulation/storage'
+
+const pages = {
+  '/report': '성장 리포트',
+  '/simulation': '성장 시뮬레이션',
+  '/track': '나의 성장 트랙',
+}
+
+function currentPath() {
+  const path = window.location.pathname.replace(/\/$/, '')
+  return Object.hasOwn(pages, path) ? path : '/report'
+}
+
+function TrackStatus({ plan, status: { done, total, percent } }) {
+  const background = percent ? `linear-gradient(to right, var(--green) ${percent}%, var(--line) ${percent}%)` : 'var(--line)'
+  return <section className="track">
+    <h2>나의 성장 트랙</h2>
+    <p>마케팅 · {plan.period}개월 과정</p>
+    <div><span style={{ background }} />{percent}%</div>
+    <small>{total}개 중 {done}개 활동 완료</small>
+  </section>
+}
 
 const groups = [
   ['취업 준비', [[UserRound, '내 프로필'], [ChartNoAxesColumn, 'AI 취업 진단'], [Building2, '기업 탐색']]],
@@ -11,7 +37,12 @@ const groups = [
   ['취업 지원', [[Files, '지원 서류']]],
 ]
 
-function Sidebar({ open, close, notify }) {
+function Sidebar({ open, close, notify, path, navigate, track, status }) {
+  const help = {
+    '/report': '기간을 선택하고 차트 위에 마우스를 올려 성장 기록을 확인하세요.',
+    '/simulation': '준비 기간을 조절하고 예상 결과를 비교한 뒤 성장 트랙을 만들어 보세요.',
+    '/track': '각 월을 선택하면 계획한 활동을 확인할 수 있어요.',
+  }
   return <>
     {open && <button className="backdrop" aria-label="메뉴 닫기" onClick={close} />}
     <aside className={open ? 'sidebar open' : 'sidebar'}>
@@ -23,11 +54,13 @@ function Sidebar({ open, close, notify }) {
         {groups.map(([title, items]) => <div className="group" key={title}>
           <h2>{title}</h2>
           {items.map(([Icon, label]) => {
-            const current = label === '성장 리포트'
+            const destination = Object.keys(pages).find(key => pages[key] === label)
+            const current = path === destination
             return <button key={label} aria-current={current ? 'page' : undefined}
               onClick={() => {
                 close()
                 if (current) window.scrollTo({ top: 0 })
+                else if (destination) navigate(destination)
                 else notify()
               }}>
               <Icon size={20} />{label}
@@ -36,22 +69,22 @@ function Sidebar({ open, close, notify }) {
         </div>)}
       </nav>
       <div className="sidebar-bottom">
-        <section className="track">
+        {path === '/report' ? <section className="track">
           <h2><Sprout size={18} />나의 성장 트랙</h2>
           <p>마케팅 · 6개월 과정</p>
           <div><span />100%</div>
           <small><Check size={14} />9개 중 9개 활동 완료</small>
-        </section>
+        </section> : track && <TrackStatus plan={track} status={status} />}
         <div className="tools">
           <button onClick={notify}><Settings size={19} />설정</button>
-          <button onClick={() => { close(); notify('기간을 선택하고 차트 위에 마우스를 올려 성장 기록을 확인하세요.') }}><CircleHelp size={19} />이용 안내</button>
+          <button onClick={() => { close(); notify(help[path]) }}><CircleHelp size={19} />이용 안내</button>
         </div>
       </div>
     </aside>
   </>
 }
 
-function Header({ openSidebar }) {
+function Header({ openSidebar, title, startDemo }) {
   const [popup, setPopup] = useState(null)
   const [unread, setUnread] = useState(true)
   const toggle = name => setPopup(value => value === name ? null : name)
@@ -72,16 +105,18 @@ function Header({ openSidebar }) {
   return <header>
     <div className="header-inner">
       <button className="mobile" aria-label="메뉴 열기" onClick={openSidebar}><Menu /></button>
-      <div className="breadcrumb">성장 관리<ChevronRight size={15} /><strong>성장 리포트</strong></div>
+      <div className="breadcrumb">성장 관리<ChevronRight size={15} /><strong>{title}</strong></div>
       <div className="account">
-        <span className="demo">시연 모드</span>
+        {startDemo ? <button className="demo" aria-expanded={popup === 'demo'} onClick={() => toggle('demo')}>시연 모드</button>
+          : <span className="demo">시연 모드</span>}
         <button aria-label="알림" aria-expanded={popup === 'alerts'} className={unread ? 'bell unread' : 'bell'}
           onClick={() => { toggle('alerts'); setUnread(false) }}><Bell size={21} /></button>
         <button className="profile" aria-expanded={popup === 'user'} onClick={() => toggle('user')}>
           <img src="/avatar.svg" alt="" width="34" height="34" />김민지<ChevronDown size={16} />
         </button>
-        {popup && <div className="popup">
-          {popup === 'alerts' ? <><strong>알림</strong><p>6개월 성장 리포트가 완성됐어요.</p><p>새로운 기업 9곳이 추천되었어요.</p></>
+        {popup && (popup !== 'demo' || startDemo) && <div className="popup">
+          {popup === 'demo' ? <button className="text-action" onClick={() => { setPopup(null); startDemo() }}>6개월 후로 이동<ChevronRight size={16} /></button>
+            : popup === 'alerts' ? <><strong>알림</strong><p>6개월 성장 리포트가 완성됐어요.</p><p>새로운 기업 9곳이 추천되었어요.</p></>
             : <><strong>김민지</strong><p>한국미래대학교 경영학과</p><p>마케팅 / 브랜드 기획</p></>}
         </div>}
       </div>
@@ -90,10 +125,65 @@ function Header({ openSidebar }) {
 }
 
 export default function App() {
+  const [path, setPath] = useState(currentPath)
+  const [plan, setPlan] = useState(() => readPlan('draft'))
+  const [track, setTrack] = useState(() => readPlan('track'))
+  const [progress, setProgress] = useState(() => track && readProgress(track.period))
+  const [demo, setDemo] = useState(false)
+  const status = track && statusFor(track.period, progress)
   const [menu, setMenu] = useState(false)
   const [toast, setToast] = useState(null)
   function notify(message) {
-    setToast({ message: typeof message === 'string' ? message : '현재는 성장 리포트만 미리 볼 수 있어요.' })
+    setToast({ message: typeof message === 'string' ? message : '아직 준비 중인 기능이에요.' })
+  }
+
+  useEffect(() => {
+    function onPopState() {
+      setPath(currentPath())
+      setDemo(false)
+      setMenu(false)
+      setToast(null)
+    }
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [])
+
+  useEffect(() => { document.title = `${pages[path]} · 내잎핏` }, [path])
+
+  function navigate(next) {
+    setDemo(false)
+    window.history.pushState(null, '', next)
+    setPath(next)
+    setToast(null)
+    window.scrollTo({ top: 0 })
+  }
+
+  function updatePlan(next) {
+    setPlan(next)
+    if (!savePlan('draft', next)) notify('브라우저 저장소를 사용할 수 없어 이번 화면에서만 유지돼요.')
+  }
+
+  function createTrack() {
+    setTrack(plan)
+    if (plan.period !== track?.period) setProgress(readProgress(plan.period))
+    navigate('/track')
+    if (!savePlan('track', plan)) notify('브라우저 저장소를 사용할 수 없어 새로고침하면 트랙이 사라져요.')
+  }
+
+  function updateProgress(next, period = track.period) {
+    setProgress(next)
+    const saved = writeProgress(period, next)
+    if (!saved) notify('활동 기록을 저장하지 못했어요. 새로고침하면 변경 사항이 사라져요.')
+    return saved
+  }
+
+  function completeDemo() {
+    const target = track?.period === 6 ? track : defaultPlan
+    const saved = track?.period === 6 ? progress : readProgress(6)
+    navigate('/report')
+    setTrack(target)
+    if (!savePlan('track', target)) notify('브라우저에 트랙을 저장하지 못했어요.')
+    updateProgress(finishDemo(saved), 6)
   }
 
   useEffect(() => {
@@ -103,9 +193,15 @@ export default function App() {
   }, [toast])
 
   return <div className="report-page" onKeyDown={event => { if (event.key === 'Escape') setMenu(false) }}>
-    <Sidebar open={menu} close={() => setMenu(false)} notify={notify} />
-    <Header openSidebar={() => setMenu(true)} />
-    <Report notify={notify} />
+    <Sidebar path={path} navigate={navigate} track={track} status={status} open={menu} close={() => setMenu(false)} notify={notify} />
+    <Header title={pages[path]} openSidebar={() => setMenu(true)} startDemo={path === '/track' ? () => setDemo(true) : null} />
+    {path === '/report' && <Report notify={notify} />}
+    {path === '/simulation' && <Simulation plan={plan} setPlan={updatePlan} createTrack={createTrack} />}
+    {path === '/track' && <Track plan={track} status={status} progress={progress} update={updateProgress}
+      demo={demo} setDemo={setDemo} completeDemo={completeDemo} notify={notify} edit={() => {
+      navigate('/simulation')
+      if (track) updatePlan(track)
+    }} />}
     {toast && <div className="toast" role="status">{toast.message}</div>}
   </div>
 }

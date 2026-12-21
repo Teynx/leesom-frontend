@@ -1,0 +1,215 @@
+.track-page .track-green { color: var(--deep); }
+.track-page .track-alert { color: #b7653f; }
+.track-page .text-action { width: fit-content; }
+.track-page .actions .track-secondary {
+  border: 1px solid var(--rule);
+  background: white;
+  color: var(--text);
+}
+.track-page .track-secondary:hover { border-color: #a9b1b3; }
+.track-page .actions button:disabled { background: var(--line); color: var(--muted); cursor: default; }
+.track-page .track-mobile-demo { display: none; }
+.track-page .switch { flex-wrap: wrap; row-gap: 5px; }
+.track-page #track-tabs { border-top: 1px solid var(--rule); padding-top: 16px; gap: 24px; }
+.track-page #track-tabs + .report-section,
+.track-page #track-tabs + .track-roadmap + .report-section { border-top: 0; }
+.track-meter { margin: 20px 0 26px; }
+.track-meter span { transition: width .4s ease-out; }
+.track-todos { display: grid; margin-top: 9px; }
+.track-todos label, .track-consent {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  cursor: pointer;
+}
+.track-page input { accent-color: var(--green); }
+.track-page input[type="checkbox"] { margin: 0; width: 16px; height: 16px; flex-shrink: 0; }
+.track-todos label:has(:checked) { color: var(--muted); text-decoration: line-through; }
+.track-page :is(summary, input, textarea):focus-visible { outline: 3px solid var(--mint); outline-offset: 2px; }
+
+.track-page details + details { border-top: 1px solid var(--line); }
+.track-page summary {
+  display: grid;
+  grid-template-columns: 16px 4.6em 1fr auto 16px;
+  gap: 10px;
+  align-items: center;
+  cursor: pointer;
+  font-weight: 550;
+  min-height: 48px;
+}
+.track-page summary::-webkit-details-marker { display: none; }
+.track-page summary span, .track-page summary svg { color: var(--muted); font-weight: 450; }
+.track-page summary:hover, .track-task button:hover { color: var(--deep); }
+.track-page details[open] summary svg:last-child { transform: rotate(180deg); }
+.track-page details[open] { padding-bottom: 12px; }
+.track-task {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  padding: 6px 0 6px 18px;
+  margin-left: 7px;
+  gap: 5px 12px;
+  border-left: 1px solid var(--line);
+}
+.track-task > button:first-child, .track-task small {
+  display: flex;
+  align-items: center;
+  justify-content: start;
+  text-align: left;
+  color: var(--muted);
+  gap: 5px;
+  font-size: 14px;
+}
+.track-task small.track-alert { color: #b7653f; }
+.track-task small { grid-column: 1; font-size: 13px; }
+.track-task .text-action { justify-self: end; grid-column: 2; }
+.track-links, .track-buttons {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  gap: 8px 18px;
+}
+.track-next { border-top: 1px solid var(--line); padding-top: 24px; margin-top: 26px; }
+.track-next button, .track-page .evaluation > button.text-action, .track-page dialog .text-action { margin-top: 12px; }
+.track-suggestion {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr auto;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 0;
+}
+.track-suggestion + .track-suggestion, .track-history + .track-history { border-top: 1px solid var(--line); }
+.track-suggestion h3 { margin-block: 4px; }
+.track-suggestion small, .track-history small, .track-history b { display: block; margin-block: 3px; }
+.track-suggestion .track-links { margin: 0; justify-content: end; min-width: 265px; }
+.track-history {
+  width: 100%;
+  padding: 16px 0;
+  text-align: left;
+  justify-content: space-between;
+  gap: 15px;
+  overflow-wrap: anywhere;
+}
+.track-history:hover { color: var(--deep); }
+.track-page .costs li { height: auto; min-height: 48px; gap: 10px; }
+.track-page .costs b, .track-page .costs li > small { flex-shrink: 0; }
+.track-page .costs span small { display: block; width: auto; text-align: left; }
+
+.track-page dialog { overflow-wrap: anywhere; animation: track-panel-in .25s ease-out; }
+.track-page dialog h2 { flex: 1; outline: none; }
+.track-page dialog.track-center {
+  margin: auto;
+  width: min(510px, 94vw);
+  height: fit-content;
+  max-height: 90dvh;
+  border-radius: 8px;
+  animation-name: track-appear;
+}
+.track-page .track-center > div { min-height: 0; }
+.track-page dialog.track-team { width: min(880px, 94vw); }
+.track-buttons { justify-content: end; gap: 8px; margin-top: 26px; }
+.track-buttons label { display: flex; align-items: center; gap: 10px; margin-right: auto; }
+.track-buttons select { padding-inline: 10px; appearance: auto; }
+.track-facts { margin: 18px 0; }
+.track-facts > div {
+  display: grid;
+  grid-template-columns: 6em 1fr;
+  align-items: center;
+  gap: 14px;
+  min-height: 48px;
+  border-top: 1px solid var(--line);
+}
+.track-facts dt { color: var(--muted); }
+.track-facts dd { margin: 0; text-align: right; font-weight: 550; }
+.track-steps { text-align: center; }
+.track-steps img { margin: 28px auto 15px; }
+.track-steps ol { width: fit-content; padding: 0; margin: 20px auto; }
+.track-steps li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 36px;
+  text-align: left;
+  color: var(--muted);
+}
+.track-steps b { margin-left: auto; white-space: nowrap; }
+.track-team fieldset { padding: 0; margin: 22px 0; border: 0; min-width: 0; }
+.track-team legend { font-weight: 620; margin-bottom: 5px; padding: 0; }
+.track-team fieldset button {
+  height: 38px;
+  margin: 4px 8px 0 0;
+  padding: 0 14px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  font-size: 14px;
+  gap: 4px;
+}
+.track-team fieldset [aria-pressed="true"] { color: var(--deep); background: var(--mint); border-color: var(--mint); font-weight: 600; }
+.track-members { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-block: 22px; }
+.track-members > div { display: grid; align-content: start; gap: 4px; animation: track-appear .28s both; }
+.track-members span {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--mint);
+  color: var(--deep);
+}
+.track-members b { margin-top: 5px; }
+.track-members em { font-size: 13px; }
+.track-record label { display: grid; gap: 7px; margin-top: 18px; font-weight: 550; font-size: 14px; }
+.track-page .track-record label button { margin: 0; }
+.track-record :is(input:not([type="range"]), textarea) {
+  font: inherit;
+  font-weight: 400;
+  color: var(--text);
+  letter-spacing: inherit;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: white;
+  padding: 8px 10px;
+  resize: vertical;
+  min-width: 0;
+  width: 100%;
+}
+.track-record form > small { display: block; margin-top: 8px; }
+.track-dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.track-record .track-links button { gap: 4px; font-size: 14px; color: var(--deep); }
+.track-record p { white-space: pre-wrap; }
+.track-result, .track-logos { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
+.track-clover { position: relative; width: 44px; margin: 28px auto; }
+.track-clover img:first-child { clip-path: polygon(0 0, 50% 0, 50% 48%, 100% 48%, 100% 100%, 0 100%); }
+.track-clover img + img { position: absolute; inset: 0; clip-path: inset(0 0 52% 50%); animation: track-leaf .7s ease-out both; }
+.track-clover + p svg { display: inline-block; vertical-align: middle; animation: track-appear .35s .3s both; }
+.track-logos b { display: inline-grid; place-items: center; border-radius: 6px; width: 26px; height: 26px; background: var(--mint); margin-right: 5px; }
+.track-logos span { font-weight: 650; font-size: 14px; color: var(--deep); animation: track-appear .3s both; }
+@keyframes track-panel-in { from { transform: translateX(24px); opacity: 0; } }
+@keyframes track-appear { from { opacity: 0; transform: translateY(6px); } }
+@keyframes track-leaf { to { transform: translate(2px, -5px); } }
+
+@media (max-width: 840px) {
+  .track-page #track-tabs + .track-roadmap + .report-section { border-top: 1px solid var(--rule); }
+  .track-suggestion { grid-template-columns: 1fr 1fr; }
+  .track-suggestion .track-links { grid-column: 1 / -1; justify-content: start; min-width: 0; }
+}
+@media (max-width: 680px) {
+  .track-page .track-mobile-demo { display: flex; margin: 15px 0; }
+  .track-page #track-tabs { gap: 12px; justify-content: space-between; }
+  .track-page .switch { gap: 4px 12px; }
+  .track-page .reading { flex-wrap: wrap; gap: 8px; }
+  .track-page summary { gap: 6px; font-size: 14px; grid-template-columns: 16px auto 1fr auto 16px; }
+  .track-members { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .track-suggestion { grid-template-columns: 1fr; gap: 10px; }
+  .track-buttons button { padding-inline: 5px; flex: 1 0 auto; }
+  .track-page .track-center > div { padding: 20px; }
+  .track-page .track-buttons label { flex: 1 0 auto; }
+  .track-dates { grid-template-columns: 1fr; gap: 0; }
+}
+@media (max-width: 365px) {
+  .track-page #track-tabs { gap: 4px; }
+  .track-page #track-tabs button, .track-page .track-buttons button { font-size: 13px; }
+  .track-page .reading span { font-size: 13px; }
+}

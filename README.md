@@ -1,16 +1,46 @@
-# React + Vite
+# 내잎핏 · NaeipFit
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+**오늘의 경험이 내일의 기회로**
 
-Currently, two official plugins are available:
+취업 준비생 김민지가 자신의 경험을 진단하고, 목표 기업에 필요한 활동을 거쳐 입사 지원을 마치는 과정을 5분 안에 시연한다. 활동을 마쳤을 때 어떤 역량이 늘었고 어떤 회사에 새로 지원할 수 있는지 수치와 기록으로 보여준다.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+**화면 기준은 현재 성장 리포트다.** [디자인 기준](docs/DESIGN.md)과 [화면별 작업표](docs/PLAN.md)를 먼저 읽는다. [첨부 기획서 원문](docs/FE-original.txt)은 기능, 데이터, 예시 문구를 확인할 때 사용한다. 기존 리포트와 충돌하는 원문의 디자인 제안은 적용하지 않는다.
 
-## React Compiler
+## 이어서 작업하기
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+2026-12-21 기준 다음 작업은 **4순위 FE-02 AI 취업 진단**이다. [작업표의 FE-02](docs/PLAN.md#fe-02)에서 첫 미완료 항목부터 진행한다.
 
-## Expanding the Oxlint configuration
+| 구현 순서 | 화면 | 경로 | 현재 상태 |
+| --- | --- | --- | --- |
+| 1 | FE-06 성장 리포트 | `/`, `/report` | 기존 완성 예시 고정 |
+| 2 | FE-04 성장 시뮬레이션 | `/simulation` | 구현 및 코드 검사 완료, 사용자 화면 확인 대기 |
+| 3 | FE-05 나의 성장 트랙 | `/track` | 진행률·추천·팀 매칭·성과 등록·6개월 시연 구현, 사용자 화면 확인 대기 |
+| 4 | FE-02 AI 취업 진단 | `/diagnosis` | 예정 |
+| 5 | FE-07 지원 서류 | `/documents` | 예정 |
+| 6 | FE-03 기업 탐색 | `/companies` | 예정 |
+| 7 | FE-01 내 프로필 | `/profile` | 예정 |
+| 8 | FE-05-E/F 비용·컨디션 | 트랙 내부 | 지출 목록 구현, 비용 상세·컨디션 예정 |
+| 9 | 설정·개인정보 보호 안내 | 공통 메뉴 | 예정 |
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+시연은 프로필 → 진단 → 기업 탐색 → 시뮬레이션 → 성장 트랙 → 리포트 → 지원 서류 순으로 진행한다. 현재 첫 진입은 리포트로 유지한다. 성장 관리 메뉴 세 곳이 연결되어 있으며 다른 메뉴에는 준비 안내가 표시된다.
+
+## 성장 트랙 시연
+
+1. `/simulation`에서 6개월 트랙을 만들고 `/track`의 ‘AI 추천 활동’에서 ‘AI 팀원 매칭’을 연다. 공개 동의 후 팀을 찾고 참여를 요청한다.
+2. 팀원 3명이 수락하면 트랙으로 돌아간다. 공모전에서 ‘활동 완료’ → ‘예시 불러오기’ → ‘AI로 활동 정리하기’ → ‘저장하고 활동 완료’를 선택한다. 첫 완료라면 68→74점, 추천 기업 12→20곳을 확인할 수 있다.
+3. 트랙 헤더의 ‘시연 모드’ → ‘6개월 후로 이동’을 선택한다. 모바일에서는 트랙 하단에 있다. 약 4.5초 후 필수 활동 9개가 완료되고 기존 성장 리포트로 이동한다.
+
+트랙 기록은 브라우저에 과정 기간별로 저장한다. 같은 기간으로 다시 생성하면 기존 팀과 기록을 불러온다. 가상 정보만 입력하고, 실제 파일 없이 ‘가상 파일 첨부’로 시연한다.
+
+## 작업 환경
+
+React와 Vite, JSX, 일반 CSS, Lucide React, Pretendard Variable을 사용한다. 명령은 `frontend/`에서 실행한다. **개발 서버와 미리보기 서버는 열지 않는다. 브라우저 검수는 사용자가 진행한다.**
+
+```sh
+npm run lint
+node --test tests/*.test.js
+npm run build
+shasum -a 256 -c docs/report.sha256
+```
+
+마지막 명령은 예시 화면 관련 원본 파일 11개의 변경 여부를 확인한다. 공통 메뉴와 헤더의 마크업, 새 스타일의 영향은 [디자인 점검표](docs/DESIGN.md#check)에서 별도로 확인한다.

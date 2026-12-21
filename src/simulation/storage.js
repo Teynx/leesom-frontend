@@ -1,0 +1,25 @@
+import { budgets, weeklyHours, defaultPlan } from './forecast.js'
+
+const keys = { draft: 'naeipfit.simulation.v1', track: 'naeipfit.track.v1' }
+
+export function readPlan(type) {
+  try {
+    const { period, hours, budget } = JSON.parse(localStorage.getItem(keys[type]) ?? '{}')
+    if (Number.isInteger(period) && period >= (type === 'track' ? 1 : 0) && period <= 12
+      && weeklyHours.includes(hours) && budgets.includes(budget)) {
+      return { period, hours, budget }
+    }
+  } catch {
+    // 저장소 접근이 차단되어도 시연은 계속한다.
+  }
+  return type === 'draft' ? defaultPlan : null
+}
+
+export function savePlan(type, plan) {
+  try {
+    localStorage.setItem(keys[type], JSON.stringify(plan))
+    return true
+  } catch {
+    return false
+  }
+}
