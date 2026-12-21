@@ -13,6 +13,7 @@ const base = [...samplePicks, ...companies.map(([name], i) => [name, roles[i], i
   ['소담콘텐츠','콘텐츠 기획',70], ['시드플랜','플랫폼 마케팅',70]]
 const counts = [2, 3, 1, 2, 1, 1, 1, 1, 1, 1, 2, 2]
 const industries = ['콘텐츠 제작','소비재 브랜드','전자상거래','디지털 광고','IT 플랫폼']
+const addedNames = Object.values(newCompanies).flat().map(([name]) => name)
 const sizes = ['중소기업','중견기업','스타트업','중견기업','대기업']
 
 export function catalog(status) {
@@ -38,7 +39,7 @@ export function catalog(status) {
   for (const task of current.completed) {
     if (status.score !== status.combined.score && !task.required) continue
     newCompanies[task.id].forEach(([name, role], i) => {
-      const company = item([name, role, 71 + i * 2], list.length, i < task.activity.jobs - task.activity.companies ? 2 : 1)
+      const company = item([name, role, 71 + i * 2], base.length + addedNames.indexOf(name), i < task.activity.jobs - task.activity.companies ? 2 : 1)
       list.push({ ...company, activity: task.id })
     })
   }

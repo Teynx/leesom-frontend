@@ -1,3 +1,6 @@
+export const draftKey = (company, job, reportExample) =>
+  (reportExample ? 'report/' : '') + company.name + '/' + job.title
+
 export const types = ['이력서', '자기소개서', '포트폴리오']
 export const questions = ['지원 동기', '성장 과정', '직무 관련 역량', '협업 경험', '문제 해결 경험', '입사 후 포부']
 const priority = [
@@ -62,9 +65,10 @@ export function generate(material, company, job, alternate = false) {
   const intro = `${company.focus[alternate ? 1 : 0]}에 관심을 두고 ${company.name}의 ${role} 직무에 지원하는 ${p.name}입니다.`
   const education = join(p.school, p.major, p.graduation, p.grade && `${p.grade} / ${p.scale}`)
   const outside = experiences.filter(e => ['대외활동', '동아리'].includes(e.type))
-  const relevant = experiences.filter(e => ![...outside.map(o => o.type), '어학','자격증','인강'].includes(e.type) || e.id === 'basics')
+  const relevant = experiences.filter(e => !['대외활동','동아리','어학','자격증','인강'].includes(e.type) || e.id === 'basics')
   const results = experiences.filter(e => e.achievement || e.evidence)
-  const sections = pairs => pairs.filter(([, text]) => text).map(([title, text]) => ({ title, text }))
+  const sections = pairs => pairs.filter(([, text]) => text).map(([title, text, contribution]) =>
+    contribution == null ? { title, text } : { title, text, contribution })
   const resume = sections([
     ['기본 정보', lines([join(p.name, role + ' 지원자'), contact])], ['자기소개', intro], ['학력', education],
     ['핵심 보유 역량', join(...skills)], ['직무 관련 경험', relevant.map(describe).join('\n\n')],
@@ -84,7 +88,8 @@ export function generate(material, company, job, alternate = false) {
   const portfolio = sections([
     ['표지', lines([p.name, role, intro])], ['역량 및 도구', join(...skills)],
     ['이력', lines([education, ...[...experiences].sort((a,b) => a.start.localeCompare(b.start)).map(e => join(e.start, e.name))])],
-    ['프로젝트 01', project(preferred[0])], ['프로젝트 02', project(preferred[1])],
+    ['프로젝트 01', project(preferred[0]), preferred[0]?.contribution],
+    ['프로젝트 02', project(preferred[1]), preferred[1]?.contribution],
     ['인턴 및 대외활동', lines(experiences.filter(e => ['인턴','대외활동'].includes(e.type)).map(describe))],
     ['성과와 결과물', lines([...results.map(e => join(e.name, e.achievement, e.evidence && '가상 증빙 첨부')), ...certificates])],
     ['연락처', lines([company.name + '에서 ' + company.focus[0] + ' 역량을 키우겠습니다.', contact, p.portfolio])],

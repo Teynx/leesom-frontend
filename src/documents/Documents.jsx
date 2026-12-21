@@ -6,7 +6,7 @@ import { catalog, favorites } from '../companies/catalog'
 import { Panel, Steps } from '../track/Dialogs'
 import { sample } from '../profile/sample'
 import { readDemo, saveDemo } from '../lib/demo'
-import { generate, keys, material, types } from './generate'
+import { draftKey, generate, keys, material, types } from './generate'
 import Editor from './Editor'
 import { Receipt, Review } from './Review'
 import './documents.css'
@@ -15,7 +15,8 @@ const validDrafts = value => value && Object.values(value).every(draft =>
   draft?.selected?.length && draft.selected.every(i => types[i]) &&
   keys.every(k => Array.isArray(draft[k]) && draft[k].every(item => typeof item.text === 'string')))
 
-export default function Documents({ missing, query, navigate, status, profile = sample, notify, interests = favorites }) {
+export default function Documents({ reportExample, missing, query, navigate, status, profile = sample, notify, interests = favorites }) {
+  const source = reportExample ? { source:'report' } : {}
   const list = catalog(status)
   const [name, setName] = useState(query.get('name') || interests[0] || favorites[0])
   const [posting, setPosting] = useState(Number(query.get('job')) || 0)
@@ -30,7 +31,7 @@ export default function Documents({ missing, query, navigate, status, profile = 
   const company = list.find(c => c.name === name) ?? list[0]
   const job = company.jobs[posting] || company.jobs[0]
   const data = material(profile, status, company)
-  const id = company.name + '/' + job.title
+  const id = draftKey(company, job, reportExample)
   const saved = versions[id]
   const draft = editing ? saved : null
   const active = draft?.selected.includes(type) ? type : draft?.selected[0]
@@ -46,7 +47,7 @@ export default function Documents({ missing, query, navigate, status, profile = 
     setName(next.name)
     setPosting(index)
     const nextJob = next.jobs[index]
-    const key = next.name + '/' + nextJob.title
+    const key = draftKey(next, nextJob, reportExample)
     if (draft) {
       const source = material(profile, status, next)
       const version = versions[key] ?? { ...generate(source, next, nextJob), selected: draft.selected }
@@ -56,7 +57,7 @@ export default function Documents({ missing, query, navigate, status, profile = 
     } else {
       setSelected(versions[key]?.selected ?? [0,1,2])
     }
-    window.history.replaceState(null, '', '/documents?' + new URLSearchParams({ name: next.name, job: index, ...(draft ? { edit: 1 } : {}) }))
+    window.history.replaceState(null, '', '/documents?' + new URLSearchParams({ ...source, name: next.name, job: index, ...(draft ? { edit: 1 } : {}) }))
   }
 
   function view(index) {
@@ -70,6 +71,7 @@ export default function Documents({ missing, query, navigate, status, profile = 
     const chosen = draft ? draft.selected : selected
     store({ ...generate(data, company, job, !saved?.alternate && Boolean(saved)), selected: chosen })
     setChange('')
+    window.history.replaceState(null, '', '/documents?' + new URLSearchParams({ ...source, name:company.name, job:posting, edit:1 }))
     view(chosen[0])
   }
 
@@ -81,7 +83,7 @@ export default function Documents({ missing, query, navigate, status, profile = 
     setHistory(next)
     saveDemo('applications', next, notify)
     setReceipt(entry)
-    window.history.replaceState(null, '', '/documents?complete=1')
+    window.history.replaceState(null, '', '/documents?' + new URLSearchParams({ ...source, complete:1, name:company.name }))
     close()
     window.scrollTo({ top: 0 })
   }
@@ -102,10 +104,10 @@ export default function Documents({ missing, query, navigate, status, profile = 
       setChange('')
       setName(list.find(c => c.name !== company.name && interests.includes(c.name))?.name ?? list[0].name)
       setPosting(0)
-      window.history.replaceState(null, '', '/documents')
+      window.history.replaceState(null, '', reportExample ? '/documents?source=report' : '/documents')
     }} /> : <>
       <div className="page-title">
-        <div><h1>지원 서류</h1><p>{profile.name} · {profile.job.split(' / ')[0]}</p></div>
+        <div><h1>지원 서류</h1><p>{profile.name} · {profile.job.split(' / ')[0]}{reportExample && ' · 리포트 예시'}</p></div>
         <div className="actions">
           {draft ? <>
             <button className="secondary" onClick={() => store(draft, id, true)}>저장</button>
@@ -121,11 +123,15 @@ export default function Documents({ missing, query, navigate, status, profile = 
         <Editor key={id} company={company} job={job} data={data} type={active} setType={setType} draft={draft}
           update={store} regenerate={() => setDialog('confirm')} change={change} />
         <div className="actions doc-end">
-          <button className="secondary" onClick={() => { setSelected(draft.selected); setEditing(false); window.scrollTo({top:0}) }}>다른 기업 서류 만들기</button>
+          <button className="secondary" onClick={() => {
+            setSelected(draft.selected)
+            setEditing(false)
+            window.history.replaceState(null, '', '/documents?' + new URLSearchParams({ ...source, name:company.name, job:posting }))
+            window.scrollTo({top:0}) }}>다른 기업 서류 만들기</button>
           <button onClick={() => setDialog('review')}>최종 검토 및 지원하기<ArrowRight size={16} /></button>
         </div>
       </> : <div className="report-grid">
-        <Section title="활용할 수 있는 경험" extra={<small>프로필과 완료 기록 기준</small>}>
+        <Section title="활용할 수 있는 경험" extra={<small>{reportExample ? '성장 리포트의 6개월 예시' : '프로필과 완료 기록 기준'}</small>}>
           <dl className="track-facts">
             <div><dt>활동 경험</dt><dd>{data.records.length}개 완료 · 프로필 {profile.experiences.length}개</dd></div>
             <div><dt>프로젝트</dt><dd>{data.projects.length}개</dd></div>
@@ -134,7 +140,8 @@ export default function Documents({ missing, query, navigate, status, profile = 
           </dl>
           <small>{[profile.school, data.experiences.some(e => e.type === '인턴') && '인턴 경험',
             data.projects.some(e => e.evidence) && '공모전 결과물', ...data.skills].filter(Boolean).join(' · ')}</small>
-          {missing && <button className="text-action" onClick={() => navigate('/profile')}>김민지 예시 대신 프로필 작성하기<ArrowRight size={16} /></button>}
+          {reportExample && <p className="fit-note">성장 리포트의 예시 활동 9개를 사용해요. 내 트랙에는 추가되지 않아요.</p>}
+          {missing && !reportExample && <button className="text-action" onClick={() => navigate('/profile')}>김민지 예시 대신 프로필 작성하기<ArrowRight size={16} /></button>}
           {!data.records.length && <button className="text-action" onClick={() => navigate('/track')}>첫 활동 기록하기<ArrowRight size={16} /></button>}
         </Section>
         <Section title="지원할 기업과 공고">
@@ -165,7 +172,7 @@ export default function Documents({ missing, query, navigate, status, profile = 
           `활동 경험 ${data.records.length}개 분석`, '직무 관련 프로젝트 선별', '기업별 맞춤 문장 구성', '제출 서류 구성']} />
       </Panel>}
       {dialog === 'review' && <Review company={company} job={job} profile={profile} selected={draft.selected}
-        edit={() => navigate('/profile', { returnTo: company.name, job: posting })} preview={view} close={close} submit={submit} />}
+        edit={() => navigate('/profile', { ...source, returnTo: company.name, job: posting })} preview={view} close={close} submit={submit} />}
     </>}
   </main>
 }

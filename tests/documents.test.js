@@ -2,13 +2,17 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { catalog } from '../src/companies/catalog.js'
 import { sample } from '../src/profile/sample.js'
-import { generate, material } from '../src/documents/generate.js'
+import { draftKey, generate, material } from '../src/documents/generate.js'
 import { statusFor, finishDemo, emptyProgress } from '../src/track/progress.js'
 
 const progress = finishDemo(emptyProgress())
 progress.records.contest.summary = '직접 고친 경험'
 const status = statusFor(6, progress)
 const [pixel, morning] = catalog(status).slice(3, 5)
+test('리포트 예시 서류와 내 기록으로 만든 수정본은 공고별로 분리한다', () => {
+  assert.notEqual(draftKey(pixel,pixel.jobs[0],true), draftKey(pixel,pixel.jobs[0],false))
+  assert.notEqual(draftKey(pixel,pixel.jobs[0]), draftKey(pixel,pixel.jobs[1]))
+})
 const make = c => generate(material(sample, status, c), c, c.jobs[0])
 
 test('6개월 등록 경험과 수정 요약만 서류에 반영한다', () => {

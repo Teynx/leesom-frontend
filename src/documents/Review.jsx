@@ -32,7 +32,7 @@ export function Review({ company, job, profile, selected, close, edit, preview, 
 export function Receipt({ receipt, report, again }) {
   const { name, job, score, companies, done, files } = receipt
   return <section className="doc-success">
-    <Clover complete />
+    <div className="doc-celebration"><Clover complete /></div>
     <CircleCheck size={24} />
     <h1>입사 지원이 완료되었어요!</h1>
     <p>{name} · {job}</p>

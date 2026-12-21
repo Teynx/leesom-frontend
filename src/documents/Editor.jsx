@@ -17,8 +17,13 @@ function Block({ item, index, type, data, company, job, update }) {
     </h3>
     {editing && <textarea aria-label={item.title} value={item.text} rows={8} autoFocus maxLength={cover ? 500 : undefined}
       onChange={e => update({ text: e.target.value })} />}
-    <p className={editing ? 'doc-print-only' : ''}>{item.text}</p>
-    {portfolio && index === 1 && <div className="doc-tags">{data.skills.map(s => <span key={s}>{s}</span>)}</div>}
+    {portfolio && index === 1
+      ? <div className="doc-tags">{item.text.split(' · ').map((s,i) => <span key={i}>{s}</span>)}</div>
+      : <p className={editing ? 'doc-print-only' : ''}>{item.text}</p>}
+    {portfolio && item.contribution != null && <div className="doc-contribution">
+      <div className="legend"><span>팀원</span><span>개인 기여도 {item.contribution}%</span></div>
+      <div className="skill-bar"><span style={{ width: item.contribution + '%' }} /></div>
+    </div>}
     {portfolio && item.text.includes('가상 증빙') && <div className="doc-attachment">활동_결과물.pdf · 시연용 첨부</div>}
     {cover && <div className="doc-source">
       <small>{item.text.length} / 500자</small>

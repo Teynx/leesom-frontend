@@ -37,7 +37,16 @@
 .doc-end { justify-content: space-between; padding-top: 20px; border-top: 1px solid var(--rule); }
 .doc-success { margin: 40px auto; max-width: 440px; text-align: center; }
 .doc-success .actions { justify-content: center; }
-.doc-success > svg + svg { margin: 0 auto 16px; color: var(--deep); animation: track-appear .5s .4s both; }
+.doc-contribution { margin-block: 2em; }
+.doc-contribution .skill-bar { background: #b8c3c4; margin-top: 8px; }
+.doc-celebration { position: relative; }
+.doc-celebration::before {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; border-radius: 50%; opacity: 0;
+  box-shadow: -40px 20px var(--green), 45px 8px #86c7ac, -34px -25px #86c7ac, 35px -30px var(--green), 8px -43px var(--green);
+  animation: doc-sparks .75s .4s ease-out;
+}
+@keyframes doc-sparks { 0% { transform: scale(.7); } 45% { opacity: 1; } 100% { transform: scale(1.4); } }
+.doc-success .doc-celebration + svg { margin: 0 auto 16px; color: var(--deep); animation: track-appear .5s .4s both; }
 .doc-success .fit-clover g:last-child { animation: doc-join .7s both; }
 @keyframes doc-join { to { transform: translate(0,0); } }
 .doc-success h1 { margin-bottom: 10px; }

@@ -14,7 +14,7 @@ import { sample } from './profile/sample'
 import Companies from './companies/Companies'
 import { catalog, favorites } from './companies/catalog'
 import { readDemo, saveDemo } from './lib/demo'
-import { generate, material } from './documents/generate'
+import { draftKey, generate, material } from './documents/generate'
 import Documents from './documents/Documents'
 import Diagnosis from './diagnosis/Diagnosis'
 import './shared/fit.css'
@@ -173,17 +173,18 @@ function Workspace({ restart }) {
   }
   function finishProfile({ period, hours, budget }) {
     updatePlan({ period, hours, budget })
-    const company = list.find(c => c.name === query.get('returnTo'))
+    if (!profile) saveProfile(person)
+    const company = catalog(documentStatus).find(c => c.name === query.get('returnTo'))
     const job = company?.jobs[Number(query.get('job'))]
     if (!job) return navigate('/diagnosis', { analyze: 1 })
     const versions = readDemo('documents', {})
-    const saved = versions?.[company.name + '/' + job.title]
+    const saved = versions?.[draftKey(company,job,reportExample)]
     if (saved?.resume?.length) {
       // 지원자 수정 후 이력서 기본 정보만 갱신하고 작성 중인 본문은 보존한다.
-      saved.resume[0] = generate(material(person, status, company), company, job).resume[0]
+      saved.resume[0] = generate(material(person, documentStatus, company), company, job).resume[0]
       saveDemo('documents', versions, notify)
     }
-    navigate('/documents', { name:company.name, job:query.get('job'), edit:1 })
+    navigate('/documents', { name:company.name, job:query.get('job'), edit:1, ...(reportExample && {source:'report'}) })
   }
   const [plan, setPlan] = useState(() => readPlan('draft'))
   const [practice, setPractice] = useState(() => readDemo('practice', false) === true)
@@ -195,6 +196,10 @@ function Workspace({ restart }) {
   const [privacy, setPrivacy] = useState(null)
   const settings = () => setPrivacy('info')
   const status = track && statusFor(track.period, progress)
+  // 첫 화면의 고정 리포트에서 바로 작성할 때만 가상 완료 기록을 읽는다.
+  // 실제 트랙이나 개인 프로필에 예시 활동을 추가하지 않는다.
+  const reportExample = query.get('source') === 'report' && !track
+  const documentStatus = reportExample ? statusFor(6, finishDemo(emptyProgress())) : status
   const alerts = useAlerts({ status, progress, notify })
   const list = catalog(status)
   const selected = interests.map(name => list.find(c => c.name === name)).filter(Boolean)
@@ -306,12 +311,12 @@ function Workspace({ restart }) {
   return <div className="report-page" onKeyDown={event => { if (event.key === 'Escape') setMenu(false) }}>
     <Sidebar settings={settings} path={path} navigate={navigate} track={track} status={status} open={menu} close={() => setMenu(false)} notify={notify} />
     <Header key={path} practice={practice} alerts={alerts} navigate={navigate} action={action} settings={settings} person={path === '/report' ? sample : person} title={pages[path]} openSidebar={() => setMenu(true)} />
-    {path === '/profile' && <Profile key={query.toString()} profile={profile} save={saveProfile} finish={finishProfile} returning={query.has('returnTo')} notify={notify} />}
+    {path === '/profile' && <Profile key={query.toString()} profile={profile ?? (query.has('returnTo') ? sample : null)} save={saveProfile} finish={finishProfile} returning={query.has('returnTo')} notify={notify} />}
     {path === '/diagnosis' && <Diagnosis key={String(practice)} missing={!ready} profile={person} caption={caption} list={list} status={status} navigate={navigate} analyze={query.has('analyze')} notify={notify} />}
     {path === '/companies' && <Companies key={query.toString()} caption={caption} list={list} selected={selected} score={status?.score ?? 68}
       toggle={toggle} navigate={navigate} query={query} />}
-    {path === '/report' && <Report notify={() => navigate('/documents')} />}
-    {path === '/documents' && <Documents key={query.toString()} missing={!ready} profile={person} interests={selected.map(c => c.name)} status={status} query={query} notify={notify} navigate={navigate} />}
+    {path === '/report' && <Report notify={() => navigate('/documents', !track && !profile ? {source:'report'} : {})} />}
+    {path === '/documents' && <Documents key={query.toString()} reportExample={reportExample} missing={!ready} profile={person} interests={selected.map(c => c.name)} status={documentStatus} query={query} notify={notify} navigate={navigate} />}
     {path === '/simulation' && <Simulation person={person} caption={caption} selected={selected} navigate={navigate} plan={plan} setPlan={updatePlan} createTrack={createTrack} />}
     {path === '/track' && <Track practice={practice} key={String(practice) + track?.period + query.toString()} query={query} person={person} caption={caption} navigate={navigate} plan={track} status={status} progress={progress} update={updateProgress}
       setDemo={setDemo} notify={notify} edit={() => {
