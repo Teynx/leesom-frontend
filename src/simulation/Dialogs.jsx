@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Check, Circle, CircleDot, X } from 'lucide-react'
-import { companies } from '../report/data'
+import { projectedFit } from '../companies/analysis'
 import { comparisonPeriods, forecast, periodLabel, won } from './forecast'
 
 const rows = [
@@ -13,7 +13,7 @@ const rows = [
   ['추가 자격증', m => `${m.certificates}개`],
   ['추가 인턴', m => `${m.internships}회`],
   ['예상 준비 비용', m => won(m.cost)],
-  ...companies.map(([name], i) => [`${name} 적합도`, m => `${m.fit[i]}%`]),
+
 ]
 
 function Modal({ title, close, children, className }) {
@@ -31,7 +31,8 @@ function Modal({ title, close, children, className }) {
   </dialog>
 }
 
-export function Comparison({ period, close }) {
+export function Comparison({ selected, period, close }) {
+  const allRows = [...rows, ...selected.map(c => [c.name + ' 적합도', m => projectedFit(c, m) + '%'])]
   const points = comparisonPeriods(period).map(forecast)
   const highlight = point => point.period === period ? 'selected' : undefined
   return <Modal title="기간별 상세 비교" close={close} className="sim-table">
@@ -43,7 +44,7 @@ export function Comparison({ period, close }) {
             {periodLabel(point.period)}
           </th>)}
         </tr></thead>
-        <tbody>{rows.map(([name, format]) => <tr key={name}>
+        <tbody>{allRows.map(([name, format]) => <tr key={name}>
           <th scope="row">{name}</th>
           {points.map(point => <td key={point.period} className={highlight(point)}>{format(point)}</td>)}
         </tr>)}</tbody>
@@ -52,9 +53,8 @@ export function Comparison({ period, close }) {
   </Modal>
 }
 
-const steps = ['희망 직무의 핵심 역량 분석', '관심 기업 4곳의 공통 조건 분석', '활동 일정 및 예산 조정', '맞춤형 성장 로드맵 구성']
-
-export function Generating({ close, createTrack }) {
+export function Generating({ count, close, createTrack }) {
+  const steps = ['희망 직무의 핵심 역량 분석', count ? `관심 기업 ${count}곳의 공통 조건 분석` : '추천 기업의 공통 조건 분석', '활동 일정 및 예산 조정', '맞춤형 성장 로드맵 구성']
   const [step, setStep] = useState(0)
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -62,7 +62,7 @@ export function Generating({ close, createTrack }) {
       else setStep(step + 1)
     }, step === steps.length ? 350 : 600)
     return () => clearTimeout(timer)
-  }, [step, createTrack])
+  }, [step, createTrack, steps.length])
 
   return <Modal title="성장 트랙 생성" close={close} className="sim-loading">
     <img src="/favicon.svg" width="42" height="42" alt="" />

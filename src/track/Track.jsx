@@ -109,7 +109,7 @@ function Roadmap({ plan, status, progress, open, focusMonth }) {
   </>
 }
 
-export default function Track({ plan, edit, progress, update, status, notify, demo, setDemo, completeDemo }) {
+export default function Track({ navigate, plan, edit, progress, update, status, notify, demo, setDemo, completeDemo }) {
   const [tab, setTab] = useState(tabs[0])
   const [dialog, setDialog] = useState(null)
   const [focusMonth, setFocusMonth] = useState(null)
@@ -172,7 +172,7 @@ export default function Track({ plan, edit, progress, update, status, notify, de
       join={team => update(joinTeam(plan.period, progress, team))}
       back={() => showMonth(status.tasks.find(item => item.id === 'contest').month)} />}
     {dialog?.view === 'record' && <ActivityRecord id={id} month={month} team={progress.team} record={task?.record} save={complete} close={close} />}
-    {dialog?.view === 'result' && <GrowthResult id={id} before={dialog.before} after={status} close={close} />}
+    {dialog?.view === 'result' && <GrowthResult explore={() => navigate('/companies', { activity: id })} id={id} before={dialog.before} after={status} close={close} />}
     {demo && <Demo close={() => setDemo(false)} finish={completeDemo} />}
   </main>
 }

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, ChevronDown } from 'lucide-react'
 import Section from '../report/Section'
-import { companies, initial } from '../report/data'
+import { projectedFit } from '../companies/analysis'
+import { initial } from '../report/data'
 import { budgets, comparisonPeriods, forecast, milestones, periodLabel, recommended, weeklyHours, won } from './forecast'
 import { Comparison, Generating } from './Dialogs'
 import './simulation.css'
@@ -123,18 +124,19 @@ function Opportunities({ period, frame }) {
   </Section>
 }
 
-function Fit({ frame, result }) {
+function Fit({ frame, result, selected, navigate }) {
   return <Section title="관심 기업별 적합도"
     extra={<div className="legend"><span>현재</span><span>예상</span></div>}>
     <div className="sim-fit">
-      {companies.map(([name], i) => <div key={name}>
-        <b>{name}</b>
+      {!selected.length && <button className="text-action" onClick={() => navigate('/companies')}>관심 기업 선택하기<ArrowRight size={16} /></button>}
+      {selected.map(c => <div key={c.name}>
+        <b>{c.name}</b>
         <div>
-          {[initial.fit[i], result.fit[i]].map((value, j) => <span className="pair" key={j}>
-            <span><i style={{ width: `${value}%` }} /></span>{j ? frame.fit[i] : value}%
+          {[c.start, projectedFit(c, result)].map((value, j) => <span className="pair" key={j}>
+            <span><i style={{ width: `${value}%` }} /></span>{j ? projectedFit(c, frame) : value}%
           </span>)}
         </div>
-        <em>+{frame.fit[i] - initial.fit[i]}%p</em>
+        <em>+{projectedFit(c, frame) - c.start}%p</em>
       </div>)}
     </div>
   </Section>
@@ -153,7 +155,7 @@ function Advice({ plan, result, apply }) {
   </Section>
 }
 
-export default function Simulation({ plan, setPlan, createTrack }) {
+export default function Simulation({ selected, navigate, plan, setPlan, createTrack }) {
   const [dialog, setDialog] = useState(null)
   const { period } = plan
   const result = projections[period]
@@ -175,10 +177,10 @@ export default function Simulation({ plan, setPlan, createTrack }) {
       <Controls plan={plan} update={update} />
       <Summary plan={plan} result={result} frame={frame} />
       <Opportunities period={period} frame={frame} />
-      <Fit frame={frame} result={result} />
+      <Fit selected={selected} navigate={navigate} frame={frame} result={result} />
       <Advice plan={plan} result={result} apply={() => { update({ period: recommended }); window.scrollTo({ top: 0 }) }} />
     </div>
-    {dialog === 'compare' && <Comparison period={period} close={close} />}
-    {dialog === 'generate' && <Generating close={close} createTrack={createTrack} />}
+    {dialog === 'compare' && <Comparison selected={selected} period={period} close={close} />}
+    {dialog === 'generate' && <Generating count={selected.length} close={close} createTrack={createTrack} />}
   </main>
 }

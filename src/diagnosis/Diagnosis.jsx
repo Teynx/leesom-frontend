@@ -4,7 +4,7 @@ import Section from '../report/Section'
 import { initial, skillNames } from '../report/data'
 import { Panel, Score, Steps } from '../track/Dialogs'
 import { saveDemo } from '../lib/demo'
-import { metrics, samplePicks } from './metrics'
+import { metrics } from './metrics'
 import './diagnosis.css'
 
 const stages = ['프로필 분석', '희망 직무 역량 비교', '채용 조건 비교', '맞춤 기업 탐색', '성장 방향 설계']
@@ -49,7 +49,7 @@ function Skills({ skills, completed }) {
   </Section>
 }
 
-export default function Diagnosis({ status, navigate, analyze, notify }) {
+export default function Diagnosis({ list, status, navigate, analyze, notify }) {
   const [loading, setLoading] = useState(analyze)
   const [first, setFirst] = useState(false)
   const current = metrics(first ? null : status)
@@ -107,8 +107,8 @@ export default function Diagnosis({ status, navigate, analyze, notify }) {
           {name}<b>{value}</b><ChevronRight size={16} /></button>)}
       </Section>
       <Section title="지금 지원해볼 수 있는 기업" extra={<button className="text-action" onClick={() => navigate('/companies')}>전체 보기<ArrowRight size={16} /></button>}>
-        {samplePicks.map(([name, job, fit]) => <button key={name} className="diagnosis-link" onClick={() => navigate('/companies', { name })}>
-          {name}<small>{job}</small><b>{fit}%</b><ChevronRight size={16} /></button>)}
+        {list.slice(0,3).map(({name, job, fit, start}) => <button key={name} className="diagnosis-link" onClick={() => navigate('/companies', { name })}>
+          {name}<small>{job}</small><b>{first ? start : fit}%</b><ChevronRight size={16} /></button>)}
       </Section>
     </div>}
     <small className="fit-note">시장 위치와 경쟁력 점수는 시연용 가상 데이터예요. 실제 채용 결과나 합격 확률을 의미하지 않아요.</small>

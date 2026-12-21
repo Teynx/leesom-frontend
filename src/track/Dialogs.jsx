@@ -87,7 +87,7 @@ export function Score({ from, to, unit = '점' }) {
   return <strong>{value}{unit}</strong>
 }
 
-export function GrowthResult({ id, before, after, close }) {
+export function GrowthResult({ explore, id, before, after, close }) {
   const [list, setList] = useState(false)
   const added = after.companies - before.companies
   const names = newCompanies[id]
@@ -97,6 +97,7 @@ export function GrowthResult({ id, before, after, close }) {
       <dl className="track-facts">
         {names.map(([name, role]) => <div key={name}><dt>{name}</dt><dd>{role}</dd></div>)}
       </dl>
+      <button className="text-action" onClick={explore}>기업 탐색에서 보기<ArrowRight size={16} /></button>
       <button className="text-action" onClick={() => setList(false)}>성장 결과로 돌아가기</button>
     </> : <>
       <div className="track-clover" aria-hidden="true">

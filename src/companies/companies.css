@@ -1,0 +1,40 @@
+.company-filter, .company-chips, .company-row, .company-ratio, .company-sales { display: flex; align-items: center; gap: 10px; }
+.company-tabs { margin: 18px 0 12px; }
+.company-filter, .company-chips { flex-wrap: wrap; }
+.company-filter input { flex: 1 1 220px; }
+.company-chips button { padding: 6px 10px; font-size: 14px; background: var(--mint); border-radius: 6px; gap: 6px; color: var(--deep); }
+.companies table { margin-top: 18px; }
+.company-ratio .skill-bar, .company-sales .skill-bar { flex: 1; }
+.company-ratio .skill-bar span { transition: width .4s; }
+.company-row { border-top: 1px solid var(--line); }
+.company-row:hover { background: #f6f9f8; }
+.company-open { display: grid; flex: 1; grid-template-columns: 34px 1.3fr 1.2fr 1fr 62px; gap: 18px; text-align: left; font-size: 14px; min-width: 0; padding-block: 17px; }
+.company-open small, .company-open .skill-bar { display: block; margin-top: 6px; }
+.company-open b { font-size: 16px; font-weight: 630; }
+.company-open em { font-size: 12px; }
+.company-open > small { text-align: right; margin: 0; }
+.company-icon { display: grid; place-items: center; background: var(--mint); color: var(--deep); width: 32px; height: 32px; border-radius: 6px; font-weight: 650; }
+.company-heart { width: 36px; height: 36px; color: var(--muted); flex-shrink: 0; }
+.company-heart[aria-pressed=true] { color: var(--deep); }
+.company-heart[aria-pressed=true] svg { animation: company-like .28s ease-out; }
+@keyframes company-like { 50% { transform: scale(1.24); } }
+.company-sales { height: 36px; font-size: 14px; }
+.companies dialog .skill-bar { margin-block: 12px; }
+.companies details { border-top: 1px solid var(--line); padding-block: 16px; }
+.companies summary { cursor: pointer; font-weight: 600; }
+.companies dialog .switch { gap: 10px; }
+@media (max-width: 840px) {
+  .company-open { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .company-icon { display: none; }
+  .company-filter select { flex: 1 1 40%; }
+  .company-open > small { text-align: left; }
+}
+@media (max-width: 480px) {
+  .company-filter input { flex-basis: 100%; }
+  .company-open { font-size: 13px; }
+  .company-open b { font-size: 14px; }
+  .company-ratio { justify-content: end; }
+  .company-ratio .skill-bar { display: none; }
+  .companies table { white-space: normal; }
+  .companies td { width: 22%; }
+}

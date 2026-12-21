@@ -38,7 +38,8 @@ export function catalog(status) {
   for (const task of current.completed) {
     if (status.score !== status.combined.score && !task.required) continue
     newCompanies[task.id].forEach(([name, role], i) => {
-      list.push(item([name, role, 71 + i * 2], list.length, i < task.activity.jobs - task.activity.companies ? 2 : 1))
+      const company = item([name, role, 71 + i * 2], list.length, i < task.activity.jobs - task.activity.companies ? 2 : 1)
+      list.push({ ...company, activity: task.id })
     })
   }
   return list
