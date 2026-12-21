@@ -42,7 +42,6 @@ function Settings({ options, setOptions, find }) {
       <input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} />
       팀원 매칭을 위한 프로필 정보 공개에 동의합니다.
     </label>
-    <small>가상 팀원과 진행하는 시연으로 실제 프로필을 전송하지 않아요.</small>
     <div className="actions track-buttons">
       <button disabled={!consent || !options.times.length || !options.goals.length} onClick={find}>
         AI 팀원 찾기<ArrowRight size={16} />
@@ -57,19 +56,13 @@ export default function TeamMatching({ user, team, close, join, back }) {
   const names = options.alternate ? ['정○○', '윤○○', '최○○'] : ['김○○', '이○○', '박○○']
   const roles = [options.role, ...Object.keys(skills).filter(role => role !== options.role)].slice(0, 4)
   return <Panel title={titles[stage]} close={close} className="track-center track-team">
-    <small>{activities.contest.name}</small>
+    <small>{activities.contest.name} · 가상 팀</small>
     {stage === 'setup' && <Settings options={options} setOptions={setOptions} find={() => setStage('finding')} />}
-    {stage === 'finding' && <>
-      <p>서로의 강점을 채워줄 팀원을 찾고 있어요.</p>
-      <Steps labels={steps} interval={550} finish={() => setStage('result')} />
-    </>}
-    {stage === 'waiting' && <>
-      <p>가상 팀원 3명에게 참여를 요청했어요.</p>
-      <Steps labels={names} requests interval={600} finish={() => {
-        join(options)
-        setStage('joined')
-      }} />
-    </>}
+    {stage === 'finding' && <Steps labels={steps} interval={550} finish={() => setStage('result')} />}
+    {stage === 'waiting' && <Steps labels={names} requests interval={600} finish={() => {
+      join(options)
+      setStage('joined')
+    }} />}
     {(stage === 'result' || stage === 'joined') && <>
       <p>팀 적합도 <strong>94%</strong></p>
       <div className="track-members">
@@ -83,7 +76,7 @@ export default function TeamMatching({ user, team, close, join, back }) {
           </div>)}
       </div>
       <h3>AI 팀 구성 분석</h3>
-      <p>{roles.join(', ')} 역할을 나눠 맡았어요. 모두 {options.times.join(', ')}에 {options.mode} 방식으로 참여할 수 있어요.</p>
+      <p>{options.times.join(', ')} · {options.mode}</p>
       <small>참여 목표 · {options.goals.join(', ')}</small>
       {stage === 'joined' ? <>
         <p>성장 트랙에 공모전 일정을 등록했어요.</p>

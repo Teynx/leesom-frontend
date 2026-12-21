@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Plus, X } from 'lucide-react'
 import { experienceTypes } from './model'
 
-export function Field({ label, value, change, options, area, ...props }) {
+function Field({ label, value, change, options, area, ...props }) {
   const input = { value, onChange: e => change(e.target.value), ...props }
   return <label>{label}
     {options ? <select {...input}><option value="">선택</option>{options.map(o => <option key={o}>{o}</option>)}</select>
@@ -10,19 +10,18 @@ export function Field({ label, value, change, options, area, ...props }) {
   </label>
 }
 
-export function Basic({ field, analyze, profile, patch }) {
+function Basic({ field, analyze, profile, patch }) {
   return <>
     <div className="profile-pair">{field('name','이름',{maxLength:16})}{field('age','나이',{ type:'number', min:1, max:120 })}</div>
     {field('region','거주 지역',{options:'서울특별시 부산광역시 대구광역시 인천광역시 광주광역시 대전광역시 울산광역시 세종특별자치시 경기도 강원특별자치도 충청북도 충청남도 전북특별자치도 전라남도 경상북도 경상남도 제주특별자치도 기타'.split(' ')})}
     {field('email','이메일',{type:'email',placeholder:'minji@example.com'})}
     {field('phone','연락처 (선택)',{type:'tel'})}
     {field('portfolio','포트폴리오 URL (선택)',{type:'url'})}
-    <div className="track-links">
+    {analyze && <div className="track-links">
       <button className="text-action" onClick={analyze}>가상 이력서 업로드 · PDF, DOCX</button>
       <button className="text-action" onClick={() => patch({ attachment:!profile.attachment })}>
         {profile.attachment ? '포트폴리오.pdf 삭제' : '가상 포트폴리오 첨부'}</button>
-    </div>
-    <small>실제 파일은 받지 않아요. 가상 이력서를 분석하면 네 단계가 예시 정보로 채워져요.</small>
+    </div>}
   </>
 }
 
@@ -41,14 +40,14 @@ function Multiple({ title, rows, change, certificate }) {
   </>
 }
 
-export function Education({ field, profile:p, patch }) {
+function Education({ field, profile:p, patch }) {
   const [skill, setSkill] = useState('')
   function add() {
     if (skill.trim()) patch({ skills:[...new Set([...p.skills,skill.trim()])] })
     setSkill('')
   }
   return <>
-    {field('school','학교명',{list:'schools',placeholder:'학교명을 검색하거나 입력하세요'})}
+    {field('school','학교명',{list:'schools'})}
     <datalist id="schools">{['한국미래대학교','새봄대학교','미래문화대학'].map(n => <option key={n}>{n}</option>)}</datalist>
     <div className="profile-pair">{field('major','전공')}{field('graduation','졸업 상태',{options:['재학','휴학','졸업예정','졸업']})}</div>
     <div className="profile-pair">{field('grade','학점',{ type:'number',min:0,max:p.scale,step:0.01 })}{field('scale','기준 학점',{options:[4,4.3,4.5,5]})}</div>
@@ -65,7 +64,7 @@ export function Education({ field, profile:p, patch }) {
 
 const blank = { type:'공모전',name:'',start:'',end:'',role:'',summary:'',achievement:'',tools:'' }
 
-export function Experiences({ rows, change, draft, setDraft }) {
+function Experiences({ rows, change, draft, setDraft }) {
   const { item, index } = draft ?? {}
   const patch = update => setDraft({ index, item:{...item,...update} })
   const field = (key,label,options) => <Field label={label} value={item[key]} change={v => patch({ [key]:v })} {...options} />
@@ -80,7 +79,7 @@ export function Experiences({ rows, change, draft, setDraft }) {
     </div>)}
     <div className="switch">{experienceTypes.map(type => <button key={type} aria-pressed={item?.type === type}
       onClick={() => setDraft({ index, item:{...(item ?? blank), type} })}>{type}</button>)}</div>
-    {!item ? <small>활동 유형을 선택하면 경험을 추가할 수 있어요.</small> : <>
+    {item && <>
       {field('name',item.type + ' 활동명')}
       <div className="profile-pair">{field('start','시작 월',{type:'month'})}{field('end','종료 월',{type:'month',min:item.start})}</div>
       {field('role','담당 역할')}{field('summary','활동 내용',{area:true})}
@@ -95,7 +94,7 @@ export function Experiences({ rows, change, draft, setDraft }) {
   </>
 }
 
-export function Goals({ field, profile, patch }) {
+function Goals({ field, profile, patch }) {
   return <>
     {field('job','희망 직무')}{field('industry','관심 산업')}
     <div className="profile-pair">
@@ -115,4 +114,15 @@ export function Goals({ field, profile, patch }) {
       </div>
     })}
   </>
+}
+
+export function ProfileFields({ step, profile: p, save, draft, setDraft, analyze }) {
+  const patch = values => save({ ...p, ...values })
+  const field = (key,label,options) => <Field label={label} value={p[key]} change={v => patch({[key]:v})} {...options} />
+  return <div className="profile-fields">
+    {step === 0 && <Basic field={field} profile={p} patch={patch} analyze={analyze} />}
+    {step === 1 && <Education field={field} profile={p} patch={patch} />}
+    {step === 2 && <Experiences rows={p.experiences} change={experiences => patch({ experiences })} draft={draft} setDraft={setDraft} />}
+    {step === 3 && <Goals field={field} profile={p} patch={patch} />}
+  </div>
 }

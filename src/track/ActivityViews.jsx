@@ -44,7 +44,7 @@ export function ActivityDetail({ id, task, period, month, team, schedule, open, 
   const item = activities[id]
   const [selected, setSelected] = useState(month)
   const fields = [
-    ['주관 기관', item.host], ['모집 기간', item.host && (item.deadline ? `마감 D-${item.deadline} · 시연용` : '상시 모집')],
+    ['주관 기관', item.host], ['모집 기간', item.host && (item.deadline ? `마감 D-${item.deadline}` : '상시 모집')],
     ['활동 기간', item.weeks && `${item.weeks}주`], ['필요 인원', item.people ? `${item.people}명` : '개인'],
     ['참여 비용', item.feeNote ?? fee(item)], ['AI 추천도', item.rating && `${item.rating}%`],
     ['예상 경쟁력', `+${item.score}점`], ['확보 역량', item.skills.join(', ')],
@@ -76,10 +76,7 @@ export function ActivityDetail({ id, task, period, month, team, schedule, open, 
 export function ActivityHistory({ status, open }) {
   const completed = status.tasks.filter(task => task.record)
   return <Section title="나의 활동 이력" className="wide evaluation" extra={<small>완료 {completed.length}개</small>}>
-    {!completed.length && <>
-      <p>첫 번째 활동을 기록해 보세요.</p>
-      <button className="text-action" onClick={() => open('record', status.tasks[0].id)}>활동 기록<ArrowRight size={16} /></button>
-    </>}
+    {!completed.length && <button className="text-action" onClick={() => open('record', status.tasks[0].id)}>활동 기록<ArrowRight size={16} /></button>}
     {completed.map(({ id, record, activity }) =>
       <button key={id} className="track-history" onClick={() => open('record', id)}>
         <span>
@@ -112,8 +109,8 @@ export function Costs({ plan, status }) {
         <h3>예산 사용률</h3>
         <p>{usage === null ? '예산이 0원이에요.' : `예상 ${usage}% · 실제 ${Math.round(status.cost / plan.budget * 100)}%`}</p>
         <div className="skill-bar track-meter"><span style={{width: Math.min(100, usage ?? 0) + '%'}} /></div>
-        <small>지출 예정 {won(total - status.cost)} · 활동을 완료하면 지출로 기록해요.</small>
-        {total !== estimate && <p className="roles">시뮬레이션 예상은 {won(estimate)}이에요. 여기서는 현재 일정에 등록한 활동별 금액을 합산해요.</p>}
+        <small>지출 예정 {won(total - status.cost)}</small>
+        {total !== estimate && <p className="roles">시뮬레이션 예상 비용 {won(estimate)}</p>}
       </div>
       <div>
         <h3>항목별 예상 비용</h3>

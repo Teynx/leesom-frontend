@@ -15,12 +15,12 @@ export function notifications(status, progress) {
     time:'어제', path:'/track', params:{task:'toeic'} })
   if (status) items.push({ id:'condition-' + status.month, message:'이번 달 컨디션을 기록해보세요.',
     time:'2일 전', path:'/track', params:{condition:1} })
-  items.push({ id:'report', message:'6개월 성장 리포트를 확인해 보세요.', time:'시연 예시', path:'/report' })
+  items.push({ id:'report', message:'6개월 성장 리포트', time:'예시', path:'/report' })
   return items
 }
 
 export function resetDemo(storage) {
-  const keys = ['profile','diagnosis','simulation','track','interests','documents','applications','seen','practice','practiceTrack']
+  const keys = ['signedIn','profile','diagnosis','simulation','track','interests','documents','applications','seen','practice','practiceTrack']
   for (const key of keys) storage.removeItem('naeipfit.' + key + '.v1')
   for (let i=1; i<=12; i++) {
     storage.removeItem('naeipfit.progress.v1.' + i)

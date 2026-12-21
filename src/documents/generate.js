@@ -11,6 +11,18 @@ const join = (...items) => items.filter(Boolean).join(' · ')
 const lines = items => items.filter(Boolean).join('\n')
 const describe = e => lines([join(e.name, e.role), e.summary, e.achievement && !e.summary.includes(e.achievement) && e.achievement])
 
+function resumeExperience(e) {
+  const month = date => date.slice(0,7).replace('-', '.')
+  return lines([
+    join(e.name, e.role),
+    month(e.start) + ' ~ ' + month(e.end),
+    e.summary,
+    e.solution && !e.summary.includes(e.solution) && e.solution,
+    e.tools && '사용 도구 · ' + e.tools,
+    e.contribution != null && '기여도 · ' + e.contribution + '%',
+  ])
+}
+
 export function material(profile, status, company) {
   const records = (status?.tasks ?? []).filter(t => t.record).map(t =>
     ({ ...t.record, id: t.id, name: t.activity.name, type: t.activity.type }))
@@ -70,9 +82,11 @@ export function generate(material, company, job, alternate = false) {
   const sections = pairs => pairs.filter(([, text]) => text).map(([title, text, contribution]) =>
     contribution == null ? { title, text } : { title, text, contribution })
   const resume = sections([
-    ['기본 정보', lines([join(p.name, role + ' 지원자'), contact])], ['자기소개', intro], ['학력', education],
-    ['핵심 보유 역량', join(...skills)], ['직무 관련 경험', relevant.map(describe).join('\n\n')],
-    ['대외활동', outside.map(describe).join('\n\n')], ['자격증 및 어학 성적', lines([...certificates, ...languages])],
+    ['기본 정보', lines([join(p.name, role + ' 지원자'), contact, join(p.age && p.age + '세', p.region)])],
+    ['직무 관련 경험', relevant.map(resumeExperience).join('\n\n')],
+    ['대외활동', outside.map(resumeExperience).join('\n\n')],
+    ['핵심 보유 역량', join(...skills)], ['자기소개', intro], ['학력', education],
+    ['자격증 및 어학 성적', lines([...certificates, ...languages])],
     ['주요 성과 및 수상 경력', lines(results.filter(e => e.achievement).map(e => join(e.name, e.achievement)))],
     ['포트폴리오', join(p.portfolio, p.attachment && '포트폴리오.pdf (가상 첨부)')],
   ])

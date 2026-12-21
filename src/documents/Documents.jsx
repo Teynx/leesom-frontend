@@ -15,7 +15,7 @@ const validDrafts = value => value && Object.values(value).every(draft =>
   draft?.selected?.length && draft.selected.every(i => types[i]) &&
   keys.every(k => Array.isArray(draft[k]) && draft[k].every(item => typeof item.text === 'string')))
 
-export default function Documents({ reportExample, missing, query, navigate, status, profile = sample, notify, interests = favorites }) {
+export default function Documents({ reportExample, query, navigate, status, profile = sample, notify, interests = favorites }) {
   const source = reportExample ? { source:'report' } : {}
   const list = catalog(status)
   const [name, setName] = useState(query.get('name') || interests[0] || favorites[0])
@@ -40,7 +40,7 @@ export default function Documents({ reportExample, missing, query, navigate, sta
   function store(next, key = id, explicit = false) {
     const updated = { ...versions, [key]: next }
     setVersions(updated)
-    if (saveDemo('documents', updated, notify) && explicit) notify('기업과 공고별로 수정본을 저장했어요.')
+    if (saveDemo('documents', updated, notify) && explicit) notify('저장했어요.')
   }
 
   function switchTo(next, index) {
@@ -52,8 +52,8 @@ export default function Documents({ reportExample, missing, query, navigate, sta
       const source = material(profile, status, next)
       const version = versions[key] ?? { ...generate(source, next, nextJob), selected: draft.selected }
       if (!versions[key]) store(version, key)
-      setChange(versions[key] ? `${next.name}의 이전 수정본을 불러왔어요.` :
-        `${next.name}에 맞춰 ${next.focus.join(', ')} 중심으로 지원 동기를 작성했어요. ${source.experiences[0]?.name ?? '학력'}부터 검토해 보세요. 포트폴리오 첫 프로젝트는 ${version.portfolio.find(p => p.title === '프로젝트 01')?.text.split('\n')[0] ?? '미등록'}예요.`)
+      setChange(versions[key] ? `${next.name} · 저장한 수정본` :
+        `지원 동기 · ${next.focus.join(', ')} / 첫 프로젝트 · ${version.portfolio.find(p => p.title === '프로젝트 01')?.text.split('\n')[0] ?? '미등록'}`)
     } else {
       setSelected(versions[key]?.selected ?? [0,1,2])
     }
@@ -140,8 +140,6 @@ export default function Documents({ reportExample, missing, query, navigate, sta
           </dl>
           <small>{[profile.school, data.experiences.some(e => e.type === '인턴') && '인턴 경험',
             data.projects.some(e => e.evidence) && '공모전 결과물', ...data.skills].filter(Boolean).join(' · ')}</small>
-          {reportExample && <p className="fit-note">성장 리포트의 예시 활동 9개를 사용해요. 내 트랙에는 추가되지 않아요.</p>}
-          {missing && !reportExample && <button className="text-action" onClick={() => navigate('/profile')}>김민지 예시 대신 프로필 작성하기<ArrowRight size={16} /></button>}
           {!data.records.length && <button className="text-action" onClick={() => navigate('/track')}>첫 활동 기록하기<ArrowRight size={16} /></button>}
         </Section>
         <Section title="지원할 기업과 공고">
@@ -156,14 +154,13 @@ export default function Documents({ reportExample, missing, query, navigate, sta
               ? selected.filter(k => k !== i) : [...selected, i].sort())} />
             {t}<small>{['학력 및 활동 이력', '기업별 맞춤 문항', '프로젝트와 성과'][i]}</small>
           </label>)}</div>
-          <small className="fit-note">가상 정보로 작성한 초안이에요. 생성한 서류와 수정 내용은 이 브라우저에 저장돼요.</small>
         </Section>
         {!!history.length && <Section title="가상 지원 내역" className="wide">
           {history.toReversed().map((r,i) => <p key={i}>{r.date} · {r.name} · {r.job} · {r.files.join(', ')}</p>)}
         </Section>}
       </div>}
       {dialog === 'confirm' && <Panel title="새 초안으로 바꿀까요?" close={close} className="fit-modal">
-        <p>이 공고에 저장한 수정본이 현재 경험을 반영한 새 서류로 교체돼요.</p>
+        <p>새 초안이 기존 수정본을 덮어써요.</p>
         <div className="actions track-buttons"><button className="secondary" onClick={close}>취소</button>
           <button onClick={() => setDialog('loading')}>새로 생성</button></div>
       </Panel>}

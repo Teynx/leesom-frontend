@@ -9,11 +9,23 @@ import './diagnosis.css'
 
 const stages = ['프로필 분석', '희망 직무 역량 비교', '채용 조건 비교', '맞춤 기업 탐색', '성장 방향 설계']
 
+export function Gauge({ score }) {
+  return <div className="diagnosis-gauge reading">
+    <svg viewBox="0 0 200 200" aria-hidden="true">
+      <circle cx="100" cy="100" r="91" fill="none" stroke="var(--mint)" strokeWidth="8" />
+      <circle cx="100" cy="100" r="91" fill="none" stroke="var(--green)" strokeWidth="8"
+        pathLength="100" strokeDasharray="100" strokeDashoffset={100-score} transform="rotate(-90 100 100)" />
+    </svg>
+    <Score key={score} from={0} to={score} unit={<small>점</small>} />
+    <span>100점 만점</span>
+  </div>
+}
+
 function Distribution({ rank }) {
   const y = x => 114 - 102 * Math.exp(-(((x - 180) / 83) ** 2))
   const curve = Array.from({ length: 91 }, (_, i) => [4 * i, y(4 * i)])
   const x = 360 * (1 - rank / 100)
-  return <Section title="동일 직무 내 나의 위치" extra={<small>마케팅 직무 기준</small>}>
+  return <Section title="동일 직무 내 나의 위치" extra={<small>마케팅 직무 · 예시</small>}>
     <div className="reading"><strong><small>상위 </small>{rank}<small>%</small></strong></div>
     <svg className="diagnosis-plot" viewBox="0 0 360 145" aria-hidden="true">
       <polygon points={[[x, 114], [x, y(x)], ...curve.filter(([n]) => n > x), [360,114]].join(' ')} fill="var(--mint)" />
@@ -50,7 +62,7 @@ function Skills({ profile: p, skills, completed }) {
   </Section>
 }
 
-export default function Diagnosis({ missing, caption, profile, list, status, navigate, analyze, notify }) {
+export default function Diagnosis({ caption, profile, list, status, navigate, analyze, notify }) {
   const [loading, setLoading] = useState(analyze)
   const [first, setFirst] = useState(false)
   const current = metrics(first ? null : status)
@@ -83,15 +95,7 @@ export default function Diagnosis({ missing, caption, profile, list, status, nav
         <button aria-pressed={first} onClick={() => setFirst(true)}>첫 진단</button>
         <button aria-pressed={!first} onClick={() => setFirst(false)}>현재</button>
       </div> : <small>첫 진단</small>}>
-        <div className="diagnosis-gauge reading">
-          <svg viewBox="0 0 200 200" aria-hidden="true">
-            <circle cx="100" cy="100" r="91" fill="none" stroke="var(--mint)" strokeWidth="8" />
-            <circle cx="100" cy="100" r="91" fill="none" stroke="var(--green)" strokeWidth="8"
-              pathLength="100" strokeDasharray="100" strokeDashoffset={100-current.score} transform="rotate(-90 100 100)" />
-          </svg>
-          <Score key={current.score} from={0} to={current.score} unit={<small>점</small>} />
-          <span>100점 만점</span>
-        </div>
+        <Gauge score={current.score} />
         <p className="diagnosis-role">{profile.job}</p>
       </Section>
       <Distribution rank={current.rank} />
@@ -112,8 +116,5 @@ export default function Diagnosis({ missing, caption, profile, list, status, nav
           {name}<small>{job}</small><b>{first ? start : fit}%</b><ChevronRight size={16} /></button>)}
       </Section>
     </div>}
-    {missing && <div className="track-links">김민지의 예시 프로필로 진단했어요.
-      <button className="text-action" onClick={() => navigate('/profile')}>프로필 작성<ArrowRight size={16} /></button></div>}
-    <small className="fit-note">시장 위치와 경쟁력 점수는 시연용 가상 데이터예요. 실제 채용 결과나 합격 확률을 의미하지 않아요.</small>
   </main>
 }

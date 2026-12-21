@@ -53,7 +53,7 @@ export function Comparison({ selected, period, close }) {
   </Modal>
 }
 
-export function Generating({ name, count, close, createTrack }) {
+export function Generating({ count, close, createTrack }) {
   const steps = ['희망 직무의 핵심 역량 분석', count ? `관심 기업 ${count}곳의 공통 조건 분석` : '추천 기업의 공통 조건 분석', '활동 일정 및 예산 조정', '맞춤형 성장 로드맵 구성']
   const [step, setStep] = useState(0)
   useEffect(() => {
@@ -66,7 +66,6 @@ export function Generating({ name, count, close, createTrack }) {
 
   return <Modal title="성장 트랙 생성" close={close} className="sim-loading">
     <img src="/favicon.svg" width="42" height="42" alt="" />
-    <h3>{name === '김민지' ? '민지' : name}님만의 성장 트랙을 만들고 있어요.</h3>
     <ol aria-live="polite">
       {steps.map((label, i) => {
         const Icon = i < step ? Check : i === step ? CircleDot : Circle

@@ -7,8 +7,4 @@
 .menu-items button.new::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--green); flex-shrink: 0; }
 .menu-items button.seen { color: var(--muted); padding-left: 14px; }
 .menu-items :is(.new,.seen) span { flex: 1; }
-.menu-items .menu-mobile { display: none; }
 .report-page .popup:has(.menu-items) { max-width: calc(100vw - 32px); max-height: calc(100dvh - 78px); overflow-y: auto; }
-@media (max-width: 680px) {
-  .menu-items .menu-mobile { display: flex; }
-}

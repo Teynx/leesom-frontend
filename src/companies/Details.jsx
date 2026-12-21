@@ -31,7 +31,6 @@ function Info({ company: c }) {
     <p>시차 출퇴근과 주 2일 재택근무를 운영하고 직무 교육비를 지원해요.</p>
     <h3>동향과 시장 위치</h3>
     <p>{c.name}는 {c.industry} 분야에서 {c.fit >= 80 ? '기존 고객층을 넓히며' : '신규 시장을 개척하며'} 경쟁사와 차별화하기 위해 {businesses[c.group][1]}에 투자하고 있어요. 협력사와 공동 캠페인을 준비하고 있어요.</p>
-    <small className="fit-note">출처 · 내잎핏 시연 자료 / 2026년 6월 기준</small>
   </>
 }
 
@@ -53,7 +52,7 @@ function Jobs({ company: c, index, apply }) {
 export default function Details({ company: c, job, liked, toggle, close, navigate, score }) {
   const [tab, setTab] = useState(job == null ? 0 : 1)
   return <Panel title={c.name} close={close}>
-    <small>{c.industry} · {c.region} · {c.size} · 시연용 가상 기업</small>
+    <small>{c.industry} · {c.region} · {c.size} · 가상 기업</small>
     <div className="switch company-tabs">{tabs.map((title,i) =>
       <button key={title} aria-pressed={i === tab} onClick={() => setTab(i)}>{title}</button>)}</div>
     {tab !== 1 && <>

@@ -6,7 +6,7 @@ import './companies.css'
 import Details from './Details'
 
 function Analysis({ selected, toggle, score, go, explore }) {
-  if (!selected.length) return <Section title="관심 있는 기업을 선택해보세요" className="wide">
+  if (!selected.length) return <Section title="관심 기업이 없어요" className="wide">
     <button className="text-action" onClick={explore}>기업 탐색<ArrowRight size={16} /></button>
   </Section>
   return <Section title="관심 기업의 공통 요구 역량" className="wide"
@@ -67,7 +67,7 @@ export default function Companies({ caption, list, selected, toggle, score, quer
         <div className="switch company-tabs">{['전체', ...levels].map((label,i) =>
           <button key={label} aria-pressed={i ? filter.level === label : !filter.level}
             onClick={() => setFilter({ ...filter, level: i ? label : '' })}>{label}</button>)}</div>
-        {!rows.length && <p>조건에 맞는 기업이 없어요. 검색어나 필터를 바꿔 보세요.</p>}
+        {!rows.length && <p>검색 결과가 없어요.</p>}
         {rows.map(({c,i,title}) => <div className="company-row" key={c.name + i}>
           <button className="company-open" onClick={() => { setDetail(c); setJob(i) }}>
             <span className="company-icon" aria-hidden="true">{c.name[0]}</span>
@@ -81,8 +81,8 @@ export default function Companies({ caption, list, selected, toggle, score, quer
           </button>
         </div>)}
       </Section>}
-      {tab !== 2 && <Section title={tabs[2] + '곳'} className="wide" extra={<button className="text-action" onClick={() => change(2)}>공통 요구 역량 보기<ArrowRight size={16} /></button>}>
-        {selected.map(c => c.name).join(' · ') || '관심 있는 기업을 선택해보세요.'}
+      {tab !== 2 && selected.length > 0 && <Section title={tabs[2] + '곳'} className="wide" extra={<button className="text-action" onClick={() => change(2)}>공통 요구 역량 보기<ArrowRight size={16} /></button>}>
+        {selected.map(c => c.name).join(' · ')}
       </Section>}
     </div>
     {detail && <Details company={detail} job={job} score={score} liked={liked(detail)} toggle={() => toggle(detail.name)}

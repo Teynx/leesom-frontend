@@ -151,11 +151,10 @@ function Advice({ plan, result, apply }) {
       취업 경쟁력은 {initial.score}점에서 {target.score}점으로, 추천 기업은 {initial.companies}곳에서 {target.companies}곳으로 늘어날 것으로 예상해요.</p>
     {plan.hours < 15 && <p>주 {plan.hours}시간이라면 데이터 분석 기초와 공모전을 먼저 준비하고 인턴 일정은 뒤로 미뤄 보세요.</p>}
     {shortage > 0 && <p className="sim-over">{plan.period}개월 과정에는 예산보다 {won(shortage)}이 더 필요해요. 유료 강의를 무료 강의로 바꿔 보세요.</p>}
-    <p className="roles">예상치는 주 15시간 기준의 시연용 데이터예요. 시간과 예산을 바꾸면 총 준비 시간과 남은 예산이 달라져요.</p>
   </Section>
 }
 
-export default function Simulation({ person, caption, selected, navigate, plan, setPlan, createTrack }) {
+export default function Simulation({ caption, selected, navigate, plan, setPlan, createTrack }) {
   const [dialog, setDialog] = useState(null)
   const { period } = plan
   const result = projections[period]
@@ -181,6 +180,6 @@ export default function Simulation({ person, caption, selected, navigate, plan, 
       <Advice plan={plan} result={result} apply={() => { update({ period: recommended }); window.scrollTo({ top: 0 }) }} />
     </div>
     {dialog === 'compare' && <Comparison selected={selected} period={period} close={close} />}
-    {dialog === 'generate' && <Generating name={person.name} count={selected.length} close={close} createTrack={createTrack} />}
+    {dialog === 'generate' && <Generating count={selected.length} close={close} createTrack={createTrack} />}
   </main>
 }

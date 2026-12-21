@@ -8,6 +8,7 @@ import { Demo } from './track/Dialogs'
 import { useAlerts } from './shared/useAlerts'
 import { Alerts, DemoMenu, Privacy } from './shared/Menu'
 import { resetDemo } from './shared/settings'
+import Onboarding from './profile/Onboarding'
 import Profile from './profile/Profile'
 import { completion, identity, isProfile } from './profile/model'
 import { sample } from './profile/sample'
@@ -16,6 +17,7 @@ import { catalog, favorites } from './companies/catalog'
 import { readDemo, saveDemo } from './lib/demo'
 import { draftKey, generate, material } from './documents/generate'
 import Documents from './documents/Documents'
+import { metrics } from './diagnosis/metrics'
 import Diagnosis from './diagnosis/Diagnosis'
 import './shared/fit.css'
 import Simulation from './simulation/Simulation'
@@ -36,7 +38,7 @@ const pages = {
 
 function currentPath() {
   const path = window.location.pathname.replace(/\/$/, '')
-  return Object.hasOwn(pages, path) ? path : '/report'
+  return Object.hasOwn(pages, path) ? path : '/diagnosis'
 }
 
 function TrackStatus({ plan, status: { done, total, percent } }) {
@@ -57,7 +59,7 @@ const groups = [
 
 function Sidebar({ settings, open, close, notify, path, navigate, track, status }) {
   const help = {
-    '/profile': '가상 프로필을 입력하거나 예시를 불러온 뒤 AI 취업 진단을 시작하세요.',
+    '/profile': '네 단계를 모두 작성하면 진단을 시작할 수 있어요.',
     '/companies': '기업명을 눌러 공고를 확인하고, 하트로 고른 기업의 공통 요구 역량을 비교하세요.',
     '/documents': '기업과 공고를 고른 뒤 서류를 생성하고, 수정한 서류를 인쇄하거나 PDF로 저장하세요.',
     '/diagnosis': '역량 막대를 선택하면 점수에 반영된 경험을 확인할 수 있어요.',
@@ -134,7 +136,6 @@ function Header({ person, openSidebar, title, action, navigate, practice, alerts
       <button className="mobile" aria-label="메뉴 열기" onClick={openSidebar}><Menu /></button>
       <div className="breadcrumb">{groups.find(([, items]) => items.some(([, label]) => label === title))[0]}<ChevronRight size={15} /><strong>{title}</strong></div>
       <div className="account">
-        <button className="demo" aria-expanded={popup === 'demo'} onClick={() => toggle('demo')}>시연 모드</button>
         <button aria-label="알림" aria-expanded={popup === 'alerts'} className={alerts.unread ? 'bell unread' : 'bell'}
           onClick={() => toggle('alerts')}><Bell size={21} /></button>
         <button className="profile" aria-expanded={popup === 'user'} onClick={() => toggle('user')}>
@@ -147,7 +148,8 @@ function Header({ person, openSidebar, title, action, navigate, practice, alerts
               <strong>{person.name}</strong><p>{person.school} {person.major}</p><p>{person.job}</p>
               <button onClick={() => choose(() => navigate('/profile'))}>프로필 수정<ChevronRight size={15} /></button>
               <button onClick={() => choose(settings)}>개인정보 관리<ChevronRight size={15} /></button>
-              <button className="menu-mobile" onClick={() => setPopup('demo')}>시연 모드<ChevronRight size={15} /></button>
+              <button onClick={() => setPopup('demo')}>단계 이동<ChevronRight size={15} /></button>
+              <button onClick={() => choose(() => action('logout'))}>로그아웃<ChevronRight size={15} /></button>
             </div>}
         </div>}
       </div>
@@ -164,16 +166,30 @@ function Workspace({ restart }) {
   const [path, setPath] = useState(currentPath)
   const [query, setQuery] = useState(() => new URLSearchParams(window.location.search))
   const [profile, setProfile] = useState(() => readDemo('profile', null, isProfile))
-  const ready = profile && completion(profile).every(Boolean)
-  const person = ready ? profile : sample
+  const [loggedIn, setLoggedIn] = useState(() => Boolean(profile && readDemo('signedIn', false) === true))
+  const person = profile ?? sample
   const caption = identity(person)
   function saveProfile(next) {
     setProfile(next)
     saveDemo('profile', next, notify)
   }
+  function signup(next) {
+    if (!completion(next).every(Boolean)) return
+    const { period, hours, budget } = next
+    window.history.replaceState(null, '', '/diagnosis')
+    setQuery(new URLSearchParams())
+    setPath('/diagnosis')
+    setLoggedIn(true)
+    setToast(null)
+    saveProfile(next)
+    updatePlan({ period, hours, budget })
+    saveDemo('signedIn', true, notify)
+    const { score, rank, skills } = metrics(status)
+    saveDemo('diagnosis', { score, rank, skills }, notify)
+    window.scrollTo({ top: 0 })
+  }
   function finishProfile({ period, hours, budget }) {
     updatePlan({ period, hours, budget })
-    if (!profile) saveProfile(person)
     const company = catalog(documentStatus).find(c => c.name === query.get('returnTo'))
     const job = company?.jobs[Number(query.get('job'))]
     if (!job) return navigate('/diagnosis', { analyze: 1 })
@@ -196,7 +212,7 @@ function Workspace({ restart }) {
   const [privacy, setPrivacy] = useState(null)
   const settings = () => setPrivacy('info')
   const status = track && statusFor(track.period, progress)
-  // 첫 화면의 고정 리포트에서 바로 작성할 때만 가상 완료 기록을 읽는다.
+  // 고정 리포트에서 트랙 없이 바로 작성할 때만 가상 완료 기록을 읽는다.
   // 실제 트랙이나 개인 프로필에 예시 활동을 추가하지 않는다.
   const reportExample = query.get('source') === 'report' && !track
   const documentStatus = reportExample ? statusFor(6, finishDemo(emptyProgress())) : status
@@ -227,7 +243,9 @@ function Workspace({ restart }) {
     return () => window.removeEventListener('popstate', onPopState)
   }, [])
 
-  useEffect(() => { document.title = `${pages[path]} · 내잎핏` }, [path])
+  useEffect(() => {
+    if (loggedIn) document.title = `${pages[path]} · 내잎핏`
+  }, [path, loggedIn])
 
   function navigate(next, params = {}) {
     if (!pages[next]) return notify()
@@ -262,7 +280,7 @@ function Workspace({ restart }) {
   function reset() {
     try {
       resetDemo(localStorage)
-      window.history.replaceState(null, '', '/profile')
+      window.history.replaceState(null, '', '/')
       restart()
     } catch {
       setPrivacy(null)
@@ -271,6 +289,13 @@ function Workspace({ restart }) {
   }
 
   function action(key) {
+    if (key === 'logout') {
+      saveDemo('signedIn', false, notify)
+      setLoggedIn(false)
+      window.history.replaceState(null, '', '/')
+      window.scrollTo({ top: 0 })
+      return
+    }
     if (key === 'reset') return setPrivacy('confirm')
     if (key === 'finish') return setDemo(true)
     if (key === 'sample') {
@@ -308,16 +333,21 @@ function Workspace({ restart }) {
     return () => clearTimeout(timer)
   }, [toast])
 
+  if (!loggedIn) return <div className="report-page onboarding">
+    <Onboarding initial={profile} status={status} signup={signup} notify={notify} />
+    {toast && <div className="toast" role="status">{toast.message}</div>}
+  </div>
+
   return <div className="report-page" onKeyDown={event => { if (event.key === 'Escape') setMenu(false) }}>
     <Sidebar settings={settings} path={path} navigate={navigate} track={track} status={status} open={menu} close={() => setMenu(false)} notify={notify} />
-    <Header key={path} practice={practice} alerts={alerts} navigate={navigate} action={action} settings={settings} person={path === '/report' ? sample : person} title={pages[path]} openSidebar={() => setMenu(true)} />
-    {path === '/profile' && <Profile key={query.toString()} profile={profile ?? (query.has('returnTo') ? sample : null)} save={saveProfile} finish={finishProfile} returning={query.has('returnTo')} notify={notify} />}
-    {path === '/diagnosis' && <Diagnosis key={String(practice)} missing={!ready} profile={person} caption={caption} list={list} status={status} navigate={navigate} analyze={query.has('analyze')} notify={notify} />}
+    <Header key={path} practice={practice} alerts={alerts} navigate={navigate} action={action} settings={settings} person={person} title={pages[path]} openSidebar={() => setMenu(true)} />
+    {path === '/profile' && <Profile key={query.toString()} profile={profile} save={saveProfile} finish={finishProfile} returning={query.has('returnTo')} notify={notify} />}
+    {path === '/diagnosis' && <Diagnosis key={String(practice)} profile={person} caption={caption} list={list} status={status} navigate={navigate} analyze={query.has('analyze')} notify={notify} />}
     {path === '/companies' && <Companies key={query.toString()} caption={caption} list={list} selected={selected} score={status?.score ?? 68}
       toggle={toggle} navigate={navigate} query={query} />}
-    {path === '/report' && <Report notify={() => navigate('/documents', !track && !profile ? {source:'report'} : {})} />}
-    {path === '/documents' && <Documents key={query.toString()} reportExample={reportExample} missing={!ready} profile={person} interests={selected.map(c => c.name)} status={documentStatus} query={query} notify={notify} navigate={navigate} />}
-    {path === '/simulation' && <Simulation person={person} caption={caption} selected={selected} navigate={navigate} plan={plan} setPlan={updatePlan} createTrack={createTrack} />}
+    {path === '/report' && <Report notify={() => navigate('/documents', !track ? {source:'report'} : {})} />}
+    {path === '/documents' && <Documents key={query.toString()} reportExample={reportExample} profile={person} interests={selected.map(c => c.name)} status={documentStatus} query={query} notify={notify} navigate={navigate} />}
+    {path === '/simulation' && <Simulation caption={caption} selected={selected} navigate={navigate} plan={plan} setPlan={updatePlan} createTrack={createTrack} />}
     {path === '/track' && <Track practice={practice} key={String(practice) + track?.period + query.toString()} query={query} person={person} caption={caption} navigate={navigate} plan={track} status={status} progress={progress} update={updateProgress}
       setDemo={setDemo} notify={notify} edit={() => {
       navigate('/simulation')

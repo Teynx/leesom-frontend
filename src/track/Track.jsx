@@ -52,7 +52,7 @@ function Overview({ plan, status, progress, update }) {
           <tr><th scope="row">준비 비용</th><td>{won(status.cost)}</td><td>{won(goal.cost)}</td></tr>
         </tbody>
       </table>
-      {status.score !== status.combined.score && <small>시연은 필수 활동 기준이에요. 선택 활동까지 포함하면 {status.combined.score}점, 추천 기업 {status.combined.companies}곳이에요.</small>}
+      {status.score !== status.combined.score && <small>선택 활동 포함 · {status.combined.score}점 · 추천 기업 {status.combined.companies}곳</small>}
     </Section>
   </>
 }
@@ -105,7 +105,6 @@ function Roadmap({ recorded, plan, status, progress, open, focusMonth }) {
       </div>
       <div className="track-next">
         <h3>이번 달 컨디션</h3>
-        <p>{recorded ? '이번 달 기록을 확인하고 다음 일정을 조정해 보세요.' : '요즘 준비 과정은 어떠신가요?'}</p>
         <button className="text-action" onClick={() => open('condition')}>{recorded ? '컨디션 기록 보기' : '컨디션 기록하기'}<ArrowRight size={16} /></button>
       </div>
       {next && <div className="track-next">
@@ -168,7 +167,6 @@ export default function Track({ practice, query, person, caption, navigate, plan
     </div>
     <div className="report-grid">
       {!plan ? <Section title="아직 성장 트랙이 없어요" className="wide evaluation">
-        <p>준비 기간과 예산을 정하고 나에게 맞는 성장 계획을 만들어 보세요.</p>
         <button className="text-action" onClick={edit}>성장 시뮬레이션<ArrowRight size={16} /></button>
       </Section> : <>
         <Overview plan={plan} status={status} progress={progress} update={update} />
@@ -181,7 +179,7 @@ export default function Track({ practice, query, person, caption, navigate, plan
         {tab === tabs[3] && <Costs plan={plan} status={status} />}
       </>}
     </div>
-    <button className="text-action track-mobile-demo" onClick={() => setDemo(true)}>시연 모드 · 6개월 후로 이동<ArrowRight size={16} /></button>
+    <button className="text-action track-mobile-demo" onClick={() => setDemo(true)}>6개월 후로 이동<ArrowRight size={16} /></button>
     {dialog?.view === 'condition' && <Condition status={status} plan={plan} history={history} close={close} save={next => {
       setHistory(next)
       return saveDemo(moodKey, next, notify)

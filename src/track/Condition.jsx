@@ -31,7 +31,7 @@ export default function Condition({ plan, status, history, save, close }) {
         <span>낮음<input type="range" value={answers[i]} min="0" max="100" aria-label={label}
           onChange={event => setAnswers(answers.map((n,j) => i === j ? Number(event.target.value) : n))} />높음</span>
       </label>)}
-    <p><LockKeyhole size={15} />본인 확인용 기록이에요. 기업 평가와 지원 서류에는 사용하지 않아요.</p>
+    <p><LockKeyhole size={15} />기업 평가 및 지원 서류에서 제외</p>
     <div className="actions track-buttons">{result ? <>
       <button className="track-secondary" onClick={() => setResult(false)}>기록 수정</button>
       <button onClick={close}>확인</button>

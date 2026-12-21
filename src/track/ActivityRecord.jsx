@@ -35,7 +35,6 @@ export default function ActivityRecord({ id, month, team, record, save, close })
   return <Panel title={review ? 'AI가 정리한 활동 내용' : '활동 기록하기'} close={close} className="track-record">
     <b>{activity.name}</b>
     {!review ? <form onSubmit={organize}>
-      <small>시연용 정보만 입력해 주세요. 실제 파일은 저장하지 않아요.</small>
       {!record && <button type="button" className="text-action" onClick={() => setData(exampleRecord(id, month, team))}>예시 불러오기</button>}
       <div className="track-dates">
         <label>시작일<input required type="date" value={data.start} onChange={change('start')} /></label>
@@ -46,7 +45,7 @@ export default function ActivityRecord({ id, month, team, record, save, close })
         <textarea required={key === 'content'} rows={key === 'content' ? 3 : 2} value={data[key]} onChange={change(key)} />
       </label>)}
       <label>사용 기술 및 도구
-        <input value={data.tools} placeholder="쉼표로 구분해 주세요" onChange={change('tools')} />
+        <input value={data.tools} placeholder="쉼표로 구분" onChange={change('tools')} />
       </label>
       <div className="track-links">
         {tools.map((tool, i) => <button key={i} type="button" aria-label={tool + ' 삭제'}
@@ -80,7 +79,7 @@ export default function ActivityRecord({ id, month, team, record, save, close })
       <h3>활용 가능한 서류</h3>
       <p>이력서 활동 경험 · 자기소개서 직무 역량 · 포트폴리오 프로젝트</p>
       {data.tools && <p>사용 도구 · {data.tools}</p>}
-      {data.evidence && <p>증빙 · 활동_결과물.pdf (시연용)</p>}
+      {data.evidence && <p>증빙 · 활동_결과물.pdf</p>}
       <div className="actions track-buttons">
         <button className="track-secondary" onClick={() => setReview(false)}>입력 내용 수정</button>
         <button disabled={!data.summary.trim() || !data.skills.trim()} onClick={() => save(data)}>

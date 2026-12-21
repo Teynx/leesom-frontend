@@ -65,7 +65,6 @@ const timeline = ['기초 역량 강화', '어학 점수 향상', '마케팅 공
 export function Demo({ close, finish, name = '김민지' }) {
   return <Panel title={(name === '김민지' ? '민지' : name) + '님의 6개월이 지나고 있어요'} className="track-center" close={close}>
     <Steps labels={timeline} interval={700} finish={finish} scores />
-    <small>시연이 끝나면 6개월 과정의 남은 필수 활동을 예시 기록으로 채우고 성장 리포트로 이동해요.</small>
   </Panel>
 }
 
@@ -91,9 +90,8 @@ export function GrowthResult({ explore, id, before, after, close }) {
   const [list, setList] = useState(false)
   const added = after.companies - before.companies
   const names = newCompanies[id]
-  return <Panel title={list ? '새로운 추천 기업' : '새로운 기회가 열렸어요!'} close={close} className="track-center">
+  return <Panel title={list ? `신규 추천 기업 ${added}곳` : '활동 완료'} close={close} className="track-center">
     {list ? <>
-      <small>활동을 마친 뒤 새로 추천받은 가상 기업 {added}곳이에요.</small>
       <dl className="track-facts">
         {names.map(([name, role]) => <div key={name}><dt>{name}</dt><dd>{role}</dd></div>)}
       </dl>
@@ -104,7 +102,7 @@ export function GrowthResult({ explore, id, before, after, close }) {
         <img src="/favicon.svg" width="44" alt="" />
         <img src="/favicon.svg" width="44" alt="" />
       </div>
-      <p><CircleCheck size={17} className="track-green" /> {activities[id].name} 활동을 반영했어요.</p>
+      <p><CircleCheck size={17} className="track-green" /> {activities[id].name}</p>
       <div className="track-result">{before.score}점 <ArrowRight size={18} /><Score from={before.score} to={after.score} />
         <em>+{after.score - before.score}점</em>
       </div>

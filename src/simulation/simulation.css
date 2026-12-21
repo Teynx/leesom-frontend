@@ -74,7 +74,6 @@
 .sim-table thead th:first-child { z-index: 2; }
 .simulation .sim-loading { width: min(480px, 94vw); }
 .sim-loading img { margin: 30px auto 16px; }
-.simulation .sim-loading h3 { text-align: center; font-size: 18px; margin: 0; border: none; padding: 0; }
 .sim-loading ol { width: fit-content; padding: 0; margin: 24px auto; }
 .sim-loading li { display: flex; align-items: center; gap: 10px; line-height: 2.3; color: var(--muted); }
 .sim-loading li.selected { color: var(--deep); }
