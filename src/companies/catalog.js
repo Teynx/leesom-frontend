@@ -11,6 +11,7 @@ const strengths = [
 const base = [...samplePicks, ...companies.map(([name], i) => [name, roles[i], initial.fit[i]]),
   ['리프마켓','브랜드 기획',74], ['보담스토어','디지털 마케팅',72], ['에이콘기획','광고 기획',71],
   ['소담콘텐츠','콘텐츠 기획',70], ['시드플랜','플랫폼 마케팅',70]]
+export const jobOptions = [...new Set(base.map(([, job]) => job))]
 const counts = [2, 3, 1, 2, 1, 1, 1, 1, 1, 1, 2, 2]
 const industries = ['콘텐츠 제작','소비재 브랜드','전자상거래','디지털 광고','IT 플랫폼']
 const addedNames = Object.values(newCompanies).flat().map(([name]) => name)

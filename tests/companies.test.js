@@ -1,9 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { catalog, favorites } from '../src/companies/catalog.js'
+import { catalog, favorites, jobOptions } from '../src/companies/catalog.js'
 import { matches, demand, level, projectedFit } from '../src/companies/analysis.js'
 import { emptyProgress, statusFor } from '../src/track/progress.js'
 import { forecast } from '../src/simulation/forecast.js'
+
+test('희망 직무 선택지는 첫 기업 목록의 직무를 중복 없이 제공한다', () => {
+  assert.deepEqual(jobOptions, [...new Set(catalog().map(company => company.job))])
+})
 
 test('모든 기간의 트랙 집계와 기업 및 공고 행 수가 일치한다', () => {
   for (let period = 1; period <= 12; period++) {

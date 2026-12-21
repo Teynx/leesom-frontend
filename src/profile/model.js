@@ -1,3 +1,4 @@
+import { isQuick } from '../diagnosis/quick.js'
 import { defaultPlan } from '../simulation/forecast.js'
 import { sample } from './sample.js'
 
@@ -21,9 +22,9 @@ export function completion(p) {
   ]
 }
 
-export const isProfile = p => p && ['languages','certificates','experiences','skills'].every(k => Array.isArray(p[k])) &&
+export const isProfile = p => p && (p.quick === undefined || isQuick(p.quick)) && ['languages','certificates','experiences','skills'].every(k => Array.isArray(p[k])) &&
   ['name','school','major','job','email'].every(k => typeof p[k] === 'string') &&
   p.experiences.every(e => e && ['name','role','start','end','summary'].every(k => typeof e[k] === 'string')) &&
   p.skills.every(s => typeof s === 'string') && p.languages.every(l => typeof l?.name === 'string' && typeof l.score === 'string') &&
   p.certificates.every(c => typeof c?.name === 'string' && typeof c.date === 'string')
-export const identity = p => p.name + ' · ' + p.job.split(' / ')[0]
+export const identity = p => [p.name, p.job.split(' / ')[0]].filter(Boolean).join(' · ')

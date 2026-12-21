@@ -17,3 +17,21 @@
 @media (max-width: 680px) {
   .diagnosis-skill, .diagnosis-link { font-size: 14px; gap: 6px; }
 }
+
+.readiness-rows, .readiness-rows dd { margin: 0; }
+.readiness-rows > div {
+  display: grid;
+  grid-template-columns: 6em minmax(0, 1fr);
+  align-items: center;
+  gap: 5px 12px;
+  padding-block: 13px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.readiness-rows > div + div { border-top: 1px solid var(--line); }
+.readiness-rows dd:first-of-type { display: flex; gap: 14px; align-items: center; }
+.readiness-rows .skill-bar { flex: 1; background: var(--mint); border-radius: 3px; height: 6px; }
+.readiness-rows .skill-bar span { display: block; height: 100%; border-radius: inherit; background: var(--green); }
+.readiness-rows strong { min-width: 5em; text-align: right; }
+.readiness-rows small { font-weight: 450; }
+.readiness-rows dd:last-of-type { grid-column: 1 / -1; font-size: 13px; font-weight: 400; color: var(--muted); }

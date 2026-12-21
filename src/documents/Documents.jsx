@@ -4,6 +4,7 @@ import Section from '../report/Section'
 import { initial } from '../report/data'
 import { catalog, favorites } from '../companies/catalog'
 import { Panel, Steps } from '../track/Dialogs'
+import { identity } from '../profile/model'
 import { sample } from '../profile/sample'
 import { readDemo, saveDemo } from '../lib/demo'
 import { draftKey, generate, keys, material, types } from './generate'
@@ -107,14 +108,16 @@ export default function Documents({ reportExample, query, navigate, status, prof
       window.history.replaceState(null, '', reportExample ? '/documents?source=report' : '/documents')
     }} /> : <>
       <div className="page-title">
-        <div><h1>지원 서류</h1><p>{profile.name} · {profile.job.split(' / ')[0]}{reportExample && ' · 리포트 예시'}</p></div>
+        <div><h1>지원 서류</h1><p>{identity(profile)}{reportExample && ' · 리포트 예시'}</p></div>
         <div className="actions">
           {draft ? <>
             <button className="secondary" onClick={() => store(draft, id, true)}>저장</button>
             <button onClick={() => window.print()}><Download size={16} />PDF 다운로드</button>
           </> : <>
             {saved && <button className="secondary" onClick={() => view(saved.selected[0])}>저장한 서류 열기</button>}
-            <button disabled={!selected.length} onClick={() => setDialog(saved ? 'confirm' : 'loading')}>AI 맞춤 서류 생성하기</button>
+            {profile.quick && !profile.name.trim()
+              ? <button onClick={() => navigate('/profile', { ...source, returnTo:company.name, job:posting })}>프로필 작성하기<ArrowRight size={16} /></button>
+              : <button disabled={!selected.length} onClick={() => setDialog(saved ? 'confirm' : 'loading')}>AI 맞춤 서류 생성하기</button>}
           </>}
         </div>
       </div>

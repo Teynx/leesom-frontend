@@ -10,14 +10,15 @@ import { Alerts, DemoMenu, Privacy } from './shared/Menu'
 import { resetDemo } from './shared/settings'
 import Onboarding from './profile/Onboarding'
 import Profile from './profile/Profile'
-import { completion, identity, isProfile } from './profile/model'
+import { blankProfile, identity, isProfile } from './profile/model'
 import { sample } from './profile/sample'
 import Companies from './companies/Companies'
 import { catalog, favorites } from './companies/catalog'
 import { readDemo, saveDemo } from './lib/demo'
 import { draftKey, generate, material } from './documents/generate'
 import Documents from './documents/Documents'
-import { metrics } from './diagnosis/metrics'
+import { isQuick } from './diagnosis/quick'
+import { profileReport } from './diagnosis/profileReport'
 import Diagnosis from './diagnosis/Diagnosis'
 import './shared/fit.css'
 import Simulation from './simulation/Simulation'
@@ -139,13 +140,13 @@ function Header({ person, openSidebar, title, action, navigate, practice, alerts
         <button aria-label="알림" aria-expanded={popup === 'alerts'} className={alerts.unread ? 'bell unread' : 'bell'}
           onClick={() => toggle('alerts')}><Bell size={21} /></button>
         <button className="profile" aria-expanded={popup === 'user'} onClick={() => toggle('user')}>
-          <img src="/avatar.svg" alt="" width="34" height="34" />{person.name}<ChevronDown size={16} />
+          <img src="/avatar.svg" alt="" width="34" height="34" />{person.name || '내 프로필'}<ChevronDown size={16} />
         </button>
         {popup && <div className="popup">
           {popup === 'demo' ? <DemoMenu practice={practice} select={key => choose(() => action(key))} />
             : popup === 'alerts' ? <Alerts alerts={alerts} open={(path,params) => choose(() => navigate(path,params))} />
             : <div className="menu-items">
-              <strong>{person.name}</strong><p>{person.school} {person.major}</p><p>{person.job}</p>
+              <strong>{person.name || '내 프로필'}</strong><p>{person.school} {person.major}</p><p>{person.job}</p>
               <button onClick={() => choose(() => navigate('/profile'))}>프로필 수정<ChevronRight size={15} /></button>
               <button onClick={() => choose(settings)}>개인정보 관리<ChevronRight size={15} /></button>
               <button onClick={() => setPopup('demo')}>단계 이동<ChevronRight size={15} /></button>
@@ -173,23 +174,34 @@ function Workspace({ restart }) {
     setProfile(next)
     saveDemo('profile', next, notify)
   }
-  function signup(next) {
-    if (!completion(next).every(Boolean)) return
-    const { period, hours, budget } = next
+  function login(next) {
     window.history.replaceState(null, '', '/diagnosis')
     setQuery(new URLSearchParams())
     setPath('/diagnosis')
     setLoggedIn(true)
     setToast(null)
-    saveProfile(next)
-    updatePlan({ period, hours, budget })
+    if (next !== profile) saveProfile(next)
     saveDemo('signedIn', true, notify)
-    const { score, rank, skills } = metrics(status)
-    saveDemo('diagnosis', { score, rank, skills }, notify)
     window.scrollTo({ top: 0 })
   }
-  function finishProfile({ period, hours, budget }) {
+  function signup(quick) {
+    if (!isQuick(quick)) return
+    const base = profile?.readiness ? profile : blankProfile
+    const next = { ...base, job: quick.job, readiness: true, quick,
+      skills: [...new Set([...base.skills, ...quick.skills])] }
+    login(next)
+    if (base === blankProfile) updatePlan(defaultPlan)
+    const { score, items } = profileReport(next)
+    saveDemo('diagnosis', { score, items }, notify)
+  }
+  function finishProfile({ period, hours, budget, quick, ...fields }) {
     updatePlan({ period, hours, budget })
+    if (quick && !query.has('returnTo')) {
+      const next = { ...fields, period, hours, budget }
+      saveProfile(next)
+      const { score, items } = profileReport(next)
+      saveDemo('diagnosis', { score, items }, notify)
+    }
     const company = catalog(documentStatus).find(c => c.name === query.get('returnTo'))
     const job = company?.jobs[Number(query.get('job'))]
     if (!job) return navigate('/diagnosis', { analyze: 1 })
@@ -334,7 +346,7 @@ function Workspace({ restart }) {
   }, [toast])
 
   if (!loggedIn) return <div className="report-page onboarding">
-    <Onboarding initial={profile} status={status} signup={signup} notify={notify} />
+    <Onboarding signup={signup} returning={!!profile?.readiness} login={() => login(profile ?? sample)} />
     {toast && <div className="toast" role="status">{toast.message}</div>}
   </div>
 
@@ -353,7 +365,7 @@ function Workspace({ restart }) {
       navigate('/simulation')
       if (track) updatePlan(track)
     }} />}
-    {demo && <div className="report track-page menu-overlay"><Demo name={person.name} close={() => setDemo(false)} finish={completeDemo} /></div>}
+    {demo && <div className="report track-page menu-overlay"><Demo name={person.name || '회원'} close={() => setDemo(false)} finish={completeDemo} /></div>}
     {privacy && <Privacy confirm={privacy === 'confirm'} reset={reset} close={() => setPrivacy(null)} />}
     {toast && <div className="toast" role="status">{toast.message}</div>}
   </div>

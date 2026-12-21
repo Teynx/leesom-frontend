@@ -1,110 +1,133 @@
-import { useEffect, useState } from 'react'
-import { ArrowLeft, ArrowRight, Check, LockKeyhole } from 'lucide-react'
-import Section from '../report/Section'
-import { skillNames } from '../report/data'
-import { Gauge } from '../diagnosis/Diagnosis'
-import { metrics } from '../diagnosis/metrics'
-import { ProfileFields } from './Fields'
-import { blankProfile, completion, labels } from './model'
-import { sample } from './sample'
+import { useEffect, useRef, useState } from 'react'
+import { ArrowLeft, ArrowRight, Check } from 'lucide-react'
+import { Panel, Score } from '../track/Dialogs'
+import { credentials, experienceLabels, outcomeLabels, portfolioLabels, quickReport, skillsFor } from '../diagnosis/quick'
+import ReportRows from '../diagnosis/ReportRows'
+import Welcome from './Welcome'
+import './onboarding.css'
 
-const validationMessages = [
-  '이름, 나이, 거주 지역과 이메일을 확인해 주세요.',
-  '학교, 전공, 졸업 상태, 학점과 추가한 항목을 확인해 주세요.',
-  '활동 유형을 선택하고 경험을 한 가지 이상 등록해 주세요.',
-  '희망 직무, 산업, 기업 규모, 연봉과 준비 계획을 확인해 주세요.',
-]
+const none = '해당 없음'
+const initial = { job: '', skills: [], credentials: [] }
 
-function Preview({ profile, status, edit, signup }) {
-  const { score, rank, skills } = metrics(status)
-  const strongest = skills.indexOf(Math.max(...skills))
-  return <main className="report fit-page diagnosis entry-preview">
-    <div className="page-title">
-      <div><h1>AI 취업 진단</h1><p>{profile.name} · {profile.job}</p></div>
-      <button className="text-action" onClick={edit}><ArrowLeft size={15} />입력 정보 수정</button>
-    </div>
-    <div className="report-grid">
-      <Section title="나의 취업 경쟁력">
-        <Gauge score={score} />
-      </Section>
-      <Section title="진단 요약" className="evaluation">
-        <div className="reading"><strong><small>상위 </small>{rank}<small>%</small></strong><span>마케팅 직무 · 예시</span></div>
-        <p>강점 · <em>{skillNames[strongest]} {skills[strongest]}점</em></p>
-        <p>{profile.experiences[0].name} · {profile.experiences[0].role}</p>
-      </Section>
-      <section className="wide entry-locked">
-        <div className="entry-blur" aria-hidden="true" inert>
-          <Section title="세부 역량 분석">
-            {skillNames.map((name,i) => <div key={name} className="diagnosis-skill">
-              {name}<span className="skill-bar"><span style={{width: skills[i] + '%'}} /></span>
-              <b>{skills[i]}점</b>
-            </div>)}
-          </Section>
-          <Section title="맞춤 추천 기업">
-            {['추천 기업', '추천 공고', '추천 준비 기간', '예상 준비 비용'].map(name =>
-              <div className="entry-row" key={name}>{name}<span /></div>)}
-          </Section>
-        </div>
-        <div className="entry-unlock">
-          <LockKeyhole size={23} />
-          <h2>전체 진단 결과를 보려면 회원가입하세요</h2>
-          <div className="actions"><button onClick={() => signup(profile)}>회원가입하기<ArrowRight size={16} /></button></div>
-        </div>
-      </section>
-    </div>
-  </main>
+function responses(answers) {
+  return { ...answers, skills: answers.skills.filter(s => s !== none),
+    credentials: answers.credentials.filter(s => s !== none) }
 }
 
-export default function Onboarding({ initial, status, signup, notify }) {
-  const [profile, save] = useState(initial ?? blankProfile)
-  const [draft, setDraft] = useState(null)
-  const [step, setStep] = useState(0)
-  const preview = step === labels.length
-  const done = completion(profile)
-  const complete = done.every(Boolean) && !draft
-  useEffect(() => {
-    document.title = (preview ? '진단 결과 미리보기' : '내 정보 입력') + ' · 내잎핏'
-    window.scrollTo({ top: 0 })
-  }, [preview, step])
+const questions = [
+  { key: 'experience', title: '직무와 관련된 경험이 몇 개 있나요?', options: experienceLabels },
+  { key: 'outcome', title: '그중 성과를 설명할 수 있는 경험은 몇 개인가요?', options: outcomeLabels },
+  { key: 'skills', title: '어떤 기술과 도구를 다룰 수 있나요?', multiple: true },
+  { key: 'credentials', title: '보유한 어학 성적이나 자격증이 있나요?', options: credentials, multiple: true },
+  { key: 'portfolio', title: '포트폴리오를 제출할 수 있나요?', options: portfolioLabels },
+]
 
-  function advance() {
-    if (draft) {
-      setStep(2)
-      return notify('편집 중인 활동을 등록하거나 취소해 주세요.')
+function Question({ question, answers, choose, next, back }) {
+  const { key, title, multiple } = question
+  let options = question.options ?? skillsFor(answers.job)
+  if (key === 'outcome') options = options.slice(0, answers.experience + 1)
+  const value = answers[key]
+  return <section className="visit-question">
+    <h1>{title}</h1>
+    <div className="visit-options">
+      {multiple ? [...options, none].map(option => {
+        const active = value.includes(option)
+        function toggle() {
+          if (active) choose(value.filter(item => item !== option))
+          else choose(option === none ? [none] : [...value.filter(item => item !== none), option])
+        }
+        return <button key={option} aria-pressed={active} onClick={toggle}>
+          {option}<span>{active && <Check size={16} />}</span>
+        </button>
+      }) : options.map((option, i) =>
+        <button key={option} aria-pressed={value === i} onClick={() => choose(i)}>
+          {option}<span className="visit-radio" />
+        </button>)}
+    </div>
+    <div className="visit-nav">
+      <button onClick={back}><ArrowLeft size={17} />이전</button>
+      {multiple && <button className="visit-primary" disabled={!value.length} onClick={next}>
+        다음<ArrowRight size={17} />
+      </button>}
+    </div>
+  </section>
+}
+
+function Result({ answers, signup, returning, retry, edit }) {
+  const { score, items, priorities } = quickReport(responses(answers))
+  const first = priorities[0]
+  const second = priorities[1] ?? items.find(item => item !== first)
+  return <section className="visit-result">
+    <h1>{answers.job} 취업 준비도</h1>
+    <div className="visit-score" aria-label={score + '점'}>
+      <Score from={0} to={score} unit={<small>점</small>} />
+    </div>
+    <div className="visit-scale" aria-hidden="true">
+      <div style={{ width: score + '%' }} /><span>0</span><span>100</span>
+    </div>
+    <ReportRows items={first ? [first, second] : items.slice(0, 2)} />
+    <p>{first ? <><em>{first.label}</em>에서 {first.max - first.points}점을 더 채울 수 있어요.</> : '모든 항목에서 만점을 받았어요.'}</p>
+    <button className="visit-primary" onClick={signup}>
+      {returning ? '로그인하고 전체 결과 보기' : '가입하고 전체 결과 보기'}<ArrowRight size={18} />
+    </button>
+    <div className="visit-retry"><button onClick={edit}>답변 수정</button><button onClick={retry}>다시 진단하기</button></div>
+  </section>
+}
+
+function Account({ returning, signup, proceed, close }) {
+  const title = signup ? '전체 결과 보기' : '로그인'
+  return <Panel title={title} className="visit-dialog" close={close}>
+    {signup && returning && <p>저장한 프로필에 이번 진단을 반영해요.</p>}
+    {signup && !returning ? ['카카오', 'Google', '이메일'].map(provider =>
+      <button key={provider} className="visit-provider" onClick={proceed}>{provider}로 계속하기</button>) :
+      <button className="visit-primary" onClick={proceed}>{returning ? '저장된 계정으로 로그인' : '예시 계정으로 로그인'}</button>}
+    <small>모의 {signup && !returning ? '가입' : '로그인'} · 이 브라우저에만 저장</small>
+  </Panel>
+}
+
+export default function Onboarding({ signup, returning, login }) {
+  const [page, setPage] = useState(0)
+  const [answers, setAnswers] = useState(initial)
+  const [modal, setModal] = useState(null)
+  const content = useRef(null)
+  const question = questions[page - 1]
+  const title = question?.title ?? (page ? '취업 준비도' : '내 취업 준비도는 몇 점일까?')
+  useEffect(() => {
+    document.title = title + ' · 내잎핏'
+    content.current.focus({ preventScroll: true })
+    window.scrollTo({ top: 0 })
+  }, [title])
+
+  function choose(value) {
+    const next = { ...answers, [question.key]: value }
+    if (question.key === 'experience' && value !== answers.experience) {
+      next.outcome = value ? undefined : 0
     }
-    if (complete) return setStep(labels.length)
-    if (done[step] && step < labels.length - 1) return setStep(step+1)
-    const missing = done[step] ? done.indexOf(false) : step
-    setStep(missing)
-    notify(validationMessages[missing])
+    setAnswers(next)
+    if (!question.multiple) setPage(next.experience === 0 && page === 1 ? 3 : page + 1)
   }
 
-  return <>
-    <header>
-      <div className="header-inner">
-        <div className="brand"><img src="/favicon.svg" alt="" width="30" />내잎핏</div>
-      </div>
-    </header>
-    {preview ? <Preview profile={profile} status={status} signup={signup} edit={() => setStep(0)} /> :
-      <main className="report fit-page entry-form">
-        <div className="page-title">
-          <h1>내 정보 입력</h1>
-          <button className="text-action" onClick={() => { save(sample); setDraft(null); setStep(0) }}>
-            예시 데이터 불러오기<ArrowRight size={15} />
-          </button>
-        </div>
-        <nav aria-label="입력 단계" className="entry-steps">
-          {labels.map((label,i) => <button key={label} aria-current={step === i ? 'step' : undefined} onClick={() => setStep(i)}>
-            <span>{done[i] ? <Check size={15} /> : i+1}</span>{label}
-          </button>)}
-        </nav>
-        <Section title={labels[step]} extra={<small>{step+1} / 4단계</small>}>
-          <ProfileFields step={step} profile={profile} save={save} draft={draft} setDraft={setDraft} />
-          <div className="actions track-buttons">
-            {step > 0 && <button className="secondary" onClick={() => setStep(step-1)}>이전 단계</button>}
-            <button onClick={advance}>{complete || step === labels.length-1 ? '진단 결과 보기' : '다음 단계'}<ArrowRight size={16} /></button>
-          </div>
-        </Section>
-      </main>}
-  </>
+  function finish() {
+    if (modal === 'login') return login()
+    signup(responses(answers))
+  }
+
+  return <main className="first-visit fit-page">
+    <div className="visit-top">
+      <div className="brand"><img src="/favicon.svg" alt="" width="32" height="32" />내잎핏</div>
+      {!page && <button onClick={() => setModal('login')}>로그인</button>}
+      {question && <span>0{page + 1} / 06</span>}
+    </div>
+    {question && <div className="visit-progress"><span style={{ width: (page + 1) / 6 * 100 + '%' }} /></div>}
+    <div className="visit-body" ref={content} tabIndex={-1}>
+      {!page ? <Welcome job={answers.job} paused={!!modal} start={job => {
+        setAnswers({ ...answers, job, skills: job === answers.job ? answers.skills : [] })
+        setPage(1)
+      }} /> : question ? <Question key={question.key} question={question} answers={answers} choose={choose}
+        back={() => setPage(page === 3 && !answers.experience ? 1 : page - 1)} next={() => setPage(page + 1)} /> :
+        <Result answers={answers} returning={returning} signup={() => setModal('signup')}
+          edit={() => setPage(1)} retry={() => { setAnswers(initial); setPage(0) }} />}
+    </div>
+    {modal && <Account returning={returning} signup={modal === 'signup'} close={() => setModal(null)} proceed={finish} />}
+  </main>
 }

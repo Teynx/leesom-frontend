@@ -66,7 +66,7 @@ export default function TeamMatching({ user, team, close, join, back }) {
     {(stage === 'result' || stage === 'joined') && <>
       <p>팀 적합도 <strong>94%</strong></p>
       <div className="track-members">
-        {[user + ' · 나', ...names].map((name, i) =>
+        {[user ? user + ' · 나' : '나', ...names].map((name, i) =>
           <div key={name} style={{ animationDelay: i * 120 + 'ms' }}>
             {i ? <span aria-hidden="true">{name[0]}</span> : <img src="/avatar.svg" width="34" alt="" />}
             <b>{name} {!i && <em>팀장</em>}</b>

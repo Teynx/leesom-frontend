@@ -1,11 +1,15 @@
 import { useState } from 'react'
-import { Plus, X } from 'lucide-react'
+import { ChevronDown, Plus, X } from 'lucide-react'
+import JobField from './JobField'
 import { experienceTypes } from './model'
 
 function Field({ label, value, change, options, area, ...props }) {
   const input = { value, onChange: e => change(e.target.value), ...props }
   return <label>{label}
-    {options ? <select {...input}><option value="">선택</option>{options.map(o => <option key={o}>{o}</option>)}</select>
+    {options ? <span className="profile-select">
+      <select {...input}><option value="">선택</option>{options.map(o => <option key={o}>{o}</option>)}</select>
+      <ChevronDown size={17} aria-hidden="true" />
+    </span>
       : area ? <textarea rows={4} {...input} /> : <input {...input} />}
   </label>
 }
@@ -14,7 +18,7 @@ function Basic({ field, analyze, profile, patch }) {
   return <>
     <div className="profile-pair">{field('name','이름',{maxLength:16})}{field('age','나이',{ type:'number', min:1, max:120 })}</div>
     {field('region','거주 지역',{options:'서울특별시 부산광역시 대구광역시 인천광역시 광주광역시 대전광역시 울산광역시 세종특별자치시 경기도 강원특별자치도 충청북도 충청남도 전북특별자치도 전라남도 경상북도 경상남도 제주특별자치도 기타'.split(' ')})}
-    {field('email','이메일',{type:'email',placeholder:'minji@example.com'})}
+    {field('email','이메일',{type:'email'})}
     {field('phone','연락처 (선택)',{type:'tel'})}
     {field('portfolio','포트폴리오 URL (선택)',{type:'url'})}
     {analyze && <div className="track-links">
@@ -47,14 +51,13 @@ function Education({ field, profile:p, patch }) {
     setSkill('')
   }
   return <>
-    {field('school','학교명',{list:'schools'})}
-    <datalist id="schools">{['한국미래대학교','새봄대학교','미래문화대학'].map(n => <option key={n}>{n}</option>)}</datalist>
+    {field('school','학교명')}
     <div className="profile-pair">{field('major','전공')}{field('graduation','졸업 상태',{options:['재학','휴학','졸업예정','졸업']})}</div>
     <div className="profile-pair">{field('grade','학점',{ type:'number',min:0,max:p.scale,step:0.01 })}{field('scale','기준 학점',{options:[4,4.3,4.5,5]})}</div>
     <Multiple title="어학 성적" rows={p.languages} change={languages => patch({languages})} />
     <Multiple title="자격증" certificate rows={p.certificates} change={certificates => patch({certificates})} />
     <div className="profile-repeat">
-      <Field label="보유 기술" value={skill} change={setSkill} placeholder="입력 후 Enter"
+      <Field label="보유 기술" value={skill} change={setSkill} placeholder="입력 후 Enter" onBlur={add}
         onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) add() }} />
       <button className="text-action" onClick={add}>기술 추가</button>
     </div>
@@ -96,7 +99,8 @@ function Experiences({ rows, change, draft, setDraft }) {
 
 function Goals({ field, profile, patch }) {
   return <>
-    {field('job','희망 직무')}{field('industry','관심 산업')}
+    <JobField value={profile.job} change={job => patch({job})} />
+    {field('industry','관심 산업')}
     <div className="profile-pair">
       {field('size','선호 기업 규모',{options:['스타트업','중소기업','중견기업','대기업','상관없음']})}
       {field('salary','희망 연봉 (만원)',{type:'number', min:1})}
@@ -118,7 +122,7 @@ function Goals({ field, profile, patch }) {
 
 export function ProfileFields({ step, profile: p, save, draft, setDraft, analyze }) {
   const patch = values => save({ ...p, ...values })
-  const field = (key,label,options) => <Field label={label} value={p[key]} change={v => patch({[key]:v})} {...options} />
+  const field = (key,label,options) => <Field label={label} name={key} value={p[key]} change={v => patch({[key]:v})} {...options} />
   return <div className="profile-fields">
     {step === 0 && <Basic field={field} profile={p} patch={patch} analyze={analyze} />}
     {step === 1 && <Education field={field} profile={p} patch={patch} />}
