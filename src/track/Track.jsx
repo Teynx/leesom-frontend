@@ -6,6 +6,9 @@ import { activities } from './activities'
 import { joinTeam, saveRecord, scheduleTask } from './progress'
 import { ActivityDetail, Recommendations, ActivityHistory, Costs } from './ActivityViews'
 import { Demo, GrowthResult } from './Dialogs'
+import { readDemo, saveDemo } from '../lib/demo'
+import Condition from './Condition'
+import { moodHistory } from './management'
 import TeamMatching from './TeamMatching'
 import ActivityRecord from './ActivityRecord'
 import './track.css'
@@ -54,7 +57,7 @@ function Overview({ plan, status, progress, update }) {
   </>
 }
 
-function Roadmap({ plan, status, progress, open, focusMonth }) {
+function Roadmap({ recorded, plan, status, progress, open, focusMonth }) {
   const contest = activities.contest
   const matched = progress.team
   const finished = progress.records.contest
@@ -100,6 +103,11 @@ function Roadmap({ plan, status, progress, open, focusMonth }) {
         {(!finished || matched) && <button className="text-action" onClick={() => open('team')}>{matched ? '팀원 보기' : 'AI 팀원 매칭'}<ArrowRight size={16} /></button>}
         <button className="text-action" onClick={() => open('record', 'contest')}>{finished ? '기록 보기' : '활동 완료'}</button>
       </div>
+      <div className="track-next">
+        <h3>이번 달 컨디션</h3>
+        <p>{recorded ? '이번 달 기록을 확인하고 다음 일정을 조정해 보세요.' : '요즘 준비 과정은 어떠신가요?'}</p>
+        <button className="text-action" onClick={() => open('condition')}>{recorded ? '컨디션 기록 보기' : '컨디션 기록하기'}<ArrowRight size={16} /></button>
+      </div>
       {next && <div className="track-next">
         <h3>{activities[next].name}</h3>
         <p>{activities[next].reason}</p>
@@ -109,9 +117,11 @@ function Roadmap({ plan, status, progress, open, focusMonth }) {
   </>
 }
 
-export default function Track({ person, caption, navigate, plan, edit, progress, update, status, notify, demo, setDemo, completeDemo }) {
-  const [tab, setTab] = useState(tabs[0])
-  const [dialog, setDialog] = useState(null)
+export default function Track({ query, person, caption, navigate, plan, edit, progress, update, status, notify, demo, setDemo, completeDemo }) {
+  const moodKey = 'condition.' + plan?.period
+  const [history, setHistory] = useState(() => readDemo(moodKey, {}, moodHistory))
+  const [tab, setTab] = useState(query.get('tab') === 'costs' ? tabs[3] : tabs[0])
+  const [dialog, setDialog] = useState(plan && query.has('condition') ? {view:'condition'} : null)
   const [focusMonth, setFocusMonth] = useState(null)
   const open = (view, id) => setDialog({ view, id })
   const close = () => setDialog(null)
@@ -159,13 +169,17 @@ export default function Track({ person, caption, navigate, plan, edit, progress,
         <div className="wide switch" id="track-tabs">
           {tabs.map(name => <button key={name} aria-pressed={tab === name} onClick={() => setTab(name)}>{name}</button>)}
         </div>
-        {tab === tabs[0] && <Roadmap plan={plan} status={status} progress={progress} open={open} focusMonth={focusMonth} />}
+        {tab === tabs[0] && <Roadmap recorded={history[status.month]} plan={plan} status={status} progress={progress} open={open} focusMonth={focusMonth} />}
         {tab === tabs[1] && <Recommendations status={status} open={open} team={progress.team} />}
         {tab === tabs[2] && <ActivityHistory status={status} open={open} />}
         {tab === tabs[3] && <Costs plan={plan} status={status} />}
       </>}
     </div>
     <button className="text-action track-mobile-demo" onClick={() => setDemo(true)}>시연 모드 · 6개월 후로 이동<ArrowRight size={16} /></button>
+    {dialog?.view === 'condition' && <Condition status={status} plan={plan} history={history} close={close} save={next => {
+      setHistory(next)
+      return saveDemo(moodKey, next, notify)
+    }} />}
     {dialog?.view === 'detail' && <ActivityDetail id={id} task={task} period={plan.period} month={month}
       team={progress.team} schedule={schedule} open={open} close={close} />}
     {dialog?.view === 'team' && <TeamMatching user={person.name} team={progress.team} close={close}

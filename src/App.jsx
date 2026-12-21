@@ -255,7 +255,7 @@ export default function App() {
     {path === '/report' && <Report notify={() => navigate('/documents')} />}
     {path === '/documents' && <Documents profile={person} interests={selected.map(c => c.name)} status={status} query={query} notify={notify} navigate={navigate} />}
     {path === '/simulation' && <Simulation person={person} caption={caption} selected={selected} navigate={navigate} plan={plan} setPlan={updatePlan} createTrack={createTrack} />}
-    {path === '/track' && <Track person={person} caption={caption} navigate={navigate} plan={track} status={status} progress={progress} update={updateProgress}
+    {path === '/track' && <Track key={track?.period} query={query} person={person} caption={caption} navigate={navigate} plan={track} status={status} progress={progress} update={updateProgress}
       demo={demo} setDemo={setDemo} completeDemo={completeDemo} notify={notify} edit={() => {
       navigate('/simulation')
       if (track) updatePlan(track)

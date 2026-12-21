@@ -3,6 +3,7 @@ import { ArrowRight, ChevronRight } from 'lucide-react'
 import Section from '../report/Section'
 import { forecast, won } from '../simulation/forecast'
 import { activities, recommendations, relatedNames } from './activities'
+import { expenses } from './management'
 import { Panel } from './Dialogs'
 
 const filters = ['전체', '공모전', '대외활동', '인턴', '자격증', '어학', '인강']
@@ -94,18 +95,38 @@ export function ActivityHistory({ status, open }) {
 
 export function Costs({ plan, status }) {
   const estimate = forecast(plan.period).cost
-  const remaining = plan.budget - estimate
+  const { categories, total, usage, rows } = expenses(status, plan.budget)
+  const remaining = plan.budget - total
+  const colors = ['var(--green)', '#6cae96', '#9fb7bc', '#d0dadd']
+  const stops = categories.map(({amount},i) => {
+    const start = categories.slice(0,i).reduce((sum,c) => sum + c.amount, 0)
+    return colors[i] + ' ' + start / total * 100 + '% ' + (start + amount) / total * 100 + '%'
+  })
   return <Section title="비용 관리" className="wide evaluation" extra={<small>준비 예산 {won(plan.budget)}</small>}>
-    <div className="spending"><strong>{won(status.cost)}</strong> 지출 완료 · 예상 비용 {won(estimate)}
+    <div className="spending"><strong>{won(status.cost)}</strong> 지출 완료 · 예상 비용 {won(total)}
       <span className={remaining < 0 ? 'track-alert' : ''}>예상 {remaining < 0 ? '초과' : '잔여'} {won(Math.abs(remaining))}</span>
     </div>
     {remaining < 0 && <p>유료 강의 대신 무료 강의를 듣거나 교재로 독학해 보세요.</p>}
-    <ul className="costs">
-      {status.tasks.map(({ id, activity, record }) =>
-        <li key={id}><span>{activity.name}{activity.feeNote && <small>{activity.feeNote}</small>}</span>
-          <b>{won(activity.cost)}</b><small>{activity.cost ? record ? '지출 완료' : '지출 예정' : '무료'}</small>
-        </li>)}
-    </ul>
-    <p className="roles">예상 비용은 시뮬레이션 기준이에요. 활동을 완료할 때 해당 비용을 지출로 기록해요.</p>
+    <div className="track-expenses">
+      <div>
+        <h3>예산 사용률</h3>
+        <p>{usage === null ? '예산이 0원이에요.' : `예상 ${usage}% · 실제 ${Math.round(status.cost / plan.budget * 100)}%`}</p>
+        <div className="skill-bar track-meter"><span style={{width: Math.min(100, usage ?? 0) + '%'}} /></div>
+        <small>지출 예정 {won(total - status.cost)} · 활동을 완료하면 지출로 기록해요.</small>
+        {total !== estimate && <p className="roles">시뮬레이션 예상은 {won(estimate)}이에요. 여기서는 현재 일정에 등록한 활동별 금액을 합산해요.</p>}
+      </div>
+      <div>
+        <h3>항목별 예상 비용</h3>
+        <div className="track-breakdown">
+          <div className="track-donut" aria-hidden="true" style={{ background:'conic-gradient(' + stops.join(',') + ')' }} />
+          <ul className="costs">{categories.map(({name,amount,spent},i) =>
+            <li key={name}><i style={{background:colors[i]}} /><span>{name}<small>지출 {won(spent)}</small></span><b>{won(amount)}</b></li>)}</ul>
+        </div>
+      </div>
+    </div>
+    <h3>활동별 지출 내역</h3>
+    <ul className="costs">{rows.map(({id,name,category,amount,paid}) =>
+      <li key={id}><span>{name}<small>{category}</small></span>
+        <b>{won(amount)}</b><small>{amount ? paid ? '지출 완료' : '지출 예정' : '무료'}</small></li>)}</ul>
   </Section>
 }
