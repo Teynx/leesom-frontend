@@ -1,0 +1,147 @@
+.report-page {
+  --text: #1c2326;
+  --muted: #677178;
+  --line: #e6e9eb;
+  --rule: #d8dddf;
+  --green: #138361;
+  --deep: #08694f;
+  --mint: #e5f2ed;
+  --gutter: clamp(28px, 4.4vw, 76px);
+  --sidebar: 224px;
+  --columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  --gap: clamp(40px, 5vw, 84px);
+  background: white;
+  color: var(--text);
+  min-height: 100vh;
+}
+.report-page .sidebar { background: #f8f9fa; padding-inline: 14px; }
+.report-page .brand { min-height: 68px; }
+.report-page .brand a { font-size: 22px; }
+.report-page .brand img { width: 30px; }
+.report-page .group h2 { color: var(--muted); font-size: 12px; }
+.report-page .group button, .report-page .tools button {
+  font-size: 15px;
+  height: 40px;
+  border-radius: 6px;
+  gap: 11px;
+}
+.report-page .group svg { width: 18px; }
+.report-page .sidebar button:hover { background-color: #edf0f1; }
+.report-page .track { border: 0; padding: 0 12px; background: none; }
+.report-page .track h2 { color: var(--text); }
+.report-page .track div span { height: 3px; }
+.report-page .track svg { display: none; }
+.report-page .demo { padding: 0; font-weight: 450; color: var(--muted); background: none; }
+.report-page .header-inner, .report { width: 100%; max-width: 1320px; margin-inline: auto; }
+.report-page .header-inner { height: 62px; }
+.report-page { padding-left: var(--sidebar); }
+.report-page header, .report-page main { margin-left: 0; }
+.report-page main { margin-inline: auto; }
+
+.report { padding-block: 38px 72px; word-break: keep-all; }
+.page-title, .page-title > div, .actions button, .section-heading, .section-heading h2,
+.section-heading small, .text-action { display: flex; align-items: center; }
+.page-title, .section-heading { justify-content: space-between; gap: 12px; }
+.page-title { margin-bottom: 28px; }
+.page-title > div:first-child { gap: 16px; align-items: baseline; }
+.page-title h1 { font-size: 30px; font-weight: 730; }
+.page-title p { color: var(--muted); font-size: 15px; }
+.actions { gap: 8px; }
+.actions label { position: relative; }
+.actions label svg { position: absolute; pointer-events: none; top: 50%; transform: translateY(-50%); right: 11px; }
+.actions select, .actions button {
+  height: 38px;
+  font-size: 14px;
+  font-weight: 550;
+  border-radius: 6px;
+}
+.actions select { appearance: none; border: 1px solid var(--rule); padding: 0 34px 0 13px; }
+.actions select:hover { border-color: #a9b1b3; }
+.actions button { background: var(--text); color: white; padding: 0 14px; gap: 7px; }
+.actions button:hover { background: #354044; }
+
+.report-grid, .wellbeing-body { display: grid; grid-template-columns: var(--columns); column-gap: var(--gap); }
+.report-grid { border-top: 1px solid var(--text); }
+.report-section { min-width: 0; padding-block: 27px 34px; border-top: 1px solid var(--rule); }
+.report-section:nth-child(-n+2) { border-top: none; }
+.wide { grid-column: 1 / -1; }
+.section-heading { min-height: 30px; margin-bottom: 17px; }
+.section-heading h2 { gap: 7px; font-size: 19px; font-weight: 680; }
+.section-heading small { gap: 5px; }
+.report table { width: 100%; border-collapse: collapse; text-align: right; white-space: nowrap; }
+.report th, .report td { padding: 0; font-weight: 500; }
+.report th:first-child { text-align: left; }
+.report thead th { height: 38px; font-size: 13px; color: var(--muted); }
+.report tbody tr { height: 48px; border-top: 1px solid var(--line); }
+.report td { color: var(--muted); width: 25%; }
+.report td:last-child { color: var(--text); font-weight: 680; }
+.summary tbody tr { height: 57px; }
+.summary td { font-size: 16px; }
+.text-action { color: var(--deep); font-size: 14px; font-weight: 620; gap: 6px; }
+.text-action:hover { text-decoration: underline; }
+.evaluation p, .report dialog p { max-width: 68ch; line-height: 1.8; margin-top: 12px; color: #424c51; }
+.evaluation .roles { color: var(--muted); font-size: 14px; }
+.roles b { margin-right: 12px; color: var(--text); font-weight: 600; }
+
+.report dialog {
+  border: 0;
+  padding: 0;
+  margin: 0 0 0 auto;
+  width: min(100%, 480px);
+  max-width: 100%;
+  height: 100%;
+  max-height: 100%;
+  color: var(--text);
+}
+.report dialog > div { min-height: 100%; padding: 32px; }
+.report dialog::backdrop { background: #121b2140; }
+.report dialog h3 { margin: 28px 0 8px; padding-top: 24px; border-top: 1px solid var(--line); }
+.report dialog strong { font-size: 24px; }
+body:has(.report dialog[open]) { overflow: hidden; }
+
+@media (max-width: 1220px) {
+  .report-page { --sidebar: 208px; --gutter: 32px; --gap: 40px; --columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 1040px) {
+  .report-page { --sidebar: 0px; }
+}
+@media (max-width: 840px) {
+  .report-page { --columns: minmax(0, 1fr); }
+  .report-section:nth-child(2) { border-top: 1px solid var(--rule); }
+  .report-section { padding-block: 24px 28px; }
+  .summary tbody tr { height: 49px; }
+  .wellbeing-body { row-gap: 26px; }
+}
+@media (max-width: 680px) {
+  .report-page { --gutter: 20px; }
+  .report-page .header-inner { height: 55px; }
+  .report { padding-block: 24px; }
+  .page-title { flex-direction: column; align-items: stretch; margin-bottom: 20px; gap: 18px; }
+  .page-title h1 { font-size: 25px; }
+  .page-title p, .report table { font-size: 14px; }
+  .actions label, .actions button { flex: 1; }
+  .actions select { width: 100%; }
+  .section-heading { margin-bottom: 13px; gap: 6px; flex-wrap: wrap; }
+  .section-heading h2 { font-size: 18px; }
+  .report td { font-size: 14px; }
+  .report dialog > div { padding: 24px; }
+}
+@media (max-width: 365px) {
+  .report-page { --gutter: 14px; }
+  .report table, .report td { font-size: 13px; }
+  .actions button { padding-inline: 6px; }
+}
+
+@page { size: A4; margin: 12mm; }
+@media print {
+  .report-page { --sidebar: 0px; --gutter: 0px; --gap: 26px; --columns: repeat(2, minmax(0, 1fr)); }
+  * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .sidebar, header, .backdrop, .page-title .actions, .toast, .info, .tooltip, dialog, .text-action, .switch [aria-pressed="false"] { display: none; }
+  .report { padding: 0; font-size: 13px; }
+  .page-title { margin-bottom: 16px; }
+  .report-section { break-inside: avoid; padding-block: 16px; }
+  .report-section:nth-child(2) { border-top: none; }
+  .section-heading h2 { font-size: 16px; }
+  .report .opportunities { break-before: page; }
+  .report .wellbeing { break-before: page; }
+}

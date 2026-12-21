@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 260" fill="none">
+  <defs>
+    <linearGradient id="jade" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#cfff9b"/><stop offset=".42" stop-color="#57f6a1"/><stop offset="1" stop-color="#00af79"/>
+    </linearGradient>
+    <linearGradient id="rim" x1=".16" y1="0" x2=".6" y2="1">
+      <stop stop-color="#f1ffcc"/><stop offset=".4" stop-color="#a9ffdc"/><stop offset="1" stop-color="#28d894" stop-opacity=".2"/>
+    </linearGradient>
+    <linearGradient id="fold" x1=".88" y1=".4" x2=".25" y2=".65">
+      <stop stop-color="#00a375" stop-opacity=".85"/><stop offset="1" stop-color="#1adc95" stop-opacity=".1"/>
+    </linearGradient>
+    <linearGradient id="stem" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#008859"/><stop offset=".42" stop-color="#38da8c"/><stop offset="1" stop-color="#83f8a0"/>
+    </linearGradient>
+    <linearGradient id="line"><stop stop-color="white" stop-opacity="0"/><stop offset=".52" stop-color="#74ffc3" stop-opacity=".7"/><stop offset="1" stop-color="#aeffbd"/></linearGradient>
+    <radialGradient id="light"><stop stop-color="#8effb0" stop-opacity=".52"/><stop offset="1" stop-color="#4bffbc" stop-opacity="0"/></radialGradient>
+    <filter id="shadow" x="-50%" y="-50%" width="200%" height="220%"><feDropShadow dx="2" dy="10" stdDeviation="9" flood-color="#003e36" flood-opacity=".42"/></filter>
+    <path id="heart" d="M0 0C-5 0-50-34-50-66C-50-93-21-104 0-83C22-104 50-93 50-66C50-35 6 0 0 0Z"/>
+    <g id="leaf">
+      <use href="#heart" y="5" fill="#009f71" stroke="#4ce49c"/>
+      <use href="#heart" fill="url(#jade)" stroke="url(#rim)" stroke-width="1.8"/>
+      <path d="M0-83C22-104 50-93 50-66C50-35 6 0 0 0Q9-48 0-83" fill="url(#fold)"/>
+      <path d="M-46-59Q-52-98-14-88Q-41-89-46-59" fill="white" opacity=".6"/>
+      <path d="M-2-79Q6-44 0-8Q1-48-2-79" fill="#ddffd8" opacity=".6"/>
+    </g>
+    <path id="shine" d="M0-13C1-3 3-1 11 0C3 1 1 3 0 13C-1 3-3 1-11 0C-3-1-1-3 0-13" fill="#ceffce"/>
+    <g id="point"><circle r="17" fill="url(#light)"/><circle r="4" fill="#ceffdb" stroke="#64efa9" stroke-width="2"/></g>
+  </defs>
+  <ellipse cx="299" cy="120" rx="174" ry="163" fill="url(#light)" opacity=".72"/>
+  <g opacity=".34" stroke="url(#line)" stroke-width=".8">
+    <path d="M-100 245Q32 276 197 179T536 72"/>
+    <path d="M-100 252Q36 280 209 187T536 78"/>
+    <path d="M-100 260Q46 284 221 195T536 84"/>
+    <path d="M-100 268Q58 288 233 203T536 90"/>
+    <path d="M-100 276Q70 292 245 211T536 96"/>
+  </g>
+  <path d="M-75 242C56 245 68 158 153 159S265 214 369 135Q443 79 510 4" stroke="url(#line)" stroke-width="2.2"/>
+  <use href="#point" x="98" y="171"/><use href="#point" x="421" y="93"/>
+  <g transform="translate(285 118) rotate(15)" filter="url(#shadow)">
+    <path d="M2 0Q17 69-29 115Q-35 120-38 115Q-41 111-36 107Q7 70-4 0" fill="url(#stem)"/>
+    <use href="#leaf" transform="rotate(137) translate(0 -2)" opacity=".82"/>
+    <use href="#leaf" transform="rotate(225) translate(0 -2)" opacity=".93"/>
+    <use href="#leaf" transform="rotate(-45) translate(0 -2)"/>
+    <use href="#leaf" transform="rotate(45) translate(0 -16)"/>
+  </g>
+  <use href="#shine" transform="translate(165 83) scale(.95)"/><use href="#shine" transform="translate(184 65) scale(.45)"/>
+  <use href="#shine" transform="translate(373 180) scale(1.15)"/><use href="#shine" transform="translate(352 30) scale(.62)"/>
+  <circle cx="396" cy="166" r="2.5" fill="#afffb2"/><circle cx="145" cy="125" r="2" fill="#b0ffc9"/>
+</svg>

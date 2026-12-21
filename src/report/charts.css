@@ -1,0 +1,128 @@
+.legend, .legend span, .scale, .costs li, .switch { display: flex; align-items: center; }
+.legend { gap: 14px; font-size: 13px; color: var(--muted); }
+.legend span { gap: 6px; }
+.legend span::before { content: ''; width: 8px; height: 8px; border-radius: 2px; background: #b8c3c4; }
+.legend span:last-child::before { background: var(--green); }
+.switch { gap: 16px; }
+.switch button { height: 32px; font-size: 14px; color: var(--muted); border-bottom: 2px solid transparent; }
+.switch button:hover { color: var(--text); }
+.switch [aria-pressed="true"] { color: var(--text); font-weight: 650; border-color: currentColor; }
+.reading { display: flex; align-items: baseline; gap: 16px; }
+.reading strong { font-size: 46px; font-weight: 680; line-height: 1.1; letter-spacing: -.05em; }
+.reading small { font-size: 22px; color: var(--text); margin-left: 3px; font-weight: 600; }
+.reading span { font-size: 14px; color: var(--deep); font-weight: 550; }
+.line-chart { height: 155px; margin: 27px 20px 32px 37px; position: relative; font-size: 12px; color: var(--muted); }
+.grid-line { position: absolute; width: 100%; border-top: 1px solid var(--line); }
+.grid-line span { position: absolute; top: 0; right: calc(100% + 12px); transform: translateY(-50%); }
+.series { color: var(--green); }
+.series svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.series i {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  background: white;
+}
+.series i:last-child, .series .active { background: currentColor; }
+.series .active { box-shadow: 0 0 0 5px #a3b7ae33; }
+.series i span {
+  position: absolute;
+  bottom: 9px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: white;
+  padding-inline: 2px;
+  color: var(--text);
+  font-weight: 600;
+  font-style: normal;
+}
+.line-chart button { position: absolute; top: 0; transform: translateX(-50%); height: 100%; max-width: 56px; }
+.line-chart button span { position: absolute; top: calc(100% + 11px); white-space: nowrap; }
+.info { position: relative; color: var(--muted); }
+.info span, .tooltip {
+  position: absolute;
+  z-index: 2;
+  border-radius: 5px;
+  color: white;
+  background: var(--text);
+  font-size: 13px;
+  font-weight: 450;
+  letter-spacing: -.015em;
+  text-align: left;
+  line-height: 1.65;
+  padding: 10px 13px;
+  width: 200px;
+  pointer-events: none;
+}
+.info span { display: none; bottom: calc(100% + 8px); left: -95px; }
+.info:hover span, .info:focus span { display: block; }
+.tooltip { width: max-content; max-width: 182px; transform: translate(-50%, calc(-100% - 12px)); }
+.tooltip b { display: block; font-weight: 600; }
+
+.skill-list > div, .timeline button {
+  display: grid;
+  align-items: center;
+  height: 45px;
+  font-weight: 500;
+}
+.skill-list > div { grid-template-columns: 6em 1fr 2em 2em; gap: 10px; }
+.skill-list > div > span, .skill-list b { text-align: right; }
+.skill-list > div > span { color: var(--muted); }
+.skill-list b { font-weight: 650; }
+.skill-bar { height: 6px; background: #eff2f2; position: relative; }
+.skill-bar span { display: block; height: 100%; background: var(--green); }
+.skill-bar i { position: absolute; top: -3px; height: 12px; width: 3px; background: #aebabb; box-shadow: 0 0 0 1px white; }
+.timeline button { grid-template-columns: 5.5em 1fr auto; width: 100%; text-align: left; }
+.timeline button + button { border-top: 1px solid var(--line); }
+.timeline span { font-size: 14px; color: var(--muted); }
+.timeline b, .company-list b { font-weight: 550; }
+.timeline svg, .company-list svg { color: #8a9499; }
+.company-list button:hover, .timeline button:hover { color: var(--deep); background: #f6f9f8; }
+
+.opportunities .legend { margin-bottom: 18px; }
+.columns {
+  height: 203px;
+  display: flex;
+  margin-bottom: 30px;
+  background: repeating-linear-gradient(to top, var(--line) 0 1px, transparent 1px 25%);
+}
+.columns > div { flex: 1; display: flex; flex-direction: column; justify-content: end; align-items: center; position: relative; }
+.columns b { font-size: 14px; margin-bottom: 5px; font-weight: 550; }
+.columns small { position: absolute; top: calc(100% + 9px); white-space: nowrap; }
+.bar { display: flex; align-items: end; background: var(--green); width: min(48%, 38px); }
+.bar div { width: 100%; background: #b8c3c4; }
+.company-list button { text-align: left; width: 100%; height: 68px; display: grid; grid-template-columns: 93px 1fr auto; gap: 12px; }
+.pair { display: grid; grid-template-columns: 1fr 34px; text-align: right; font-size: 13px; align-items: center; gap: 8px; color: var(--muted); }
+.pair i { display: block; background: #b8c3c4; height: 6px; }
+.pair + .pair { font-weight: 650; color: var(--text); }
+.pair + .pair i { background: var(--green); }
+
+.spending { display: flex; flex-wrap: wrap; gap: 12px; align-items: baseline; font-size: 14px; color: var(--muted); }
+.spending strong { font-size: 26px; font-weight: 650; letter-spacing: -.04em; color: var(--text); }
+.costs { padding: 0; margin-top: 14px; }
+.costs li { height: 38px; font-size: 14px; border-top: 1px solid var(--line); }
+.costs b { margin-left: auto; font-weight: 600; }
+.costs small { width: 60px; text-align: right; }
+.activity { margin: 28px 0; }
+.heatmap { display: grid; gap: 3px; align-items: center; font-size: 12px; color: var(--muted); grid-template-rows: 24px repeat(5, 17px); }
+.heatmap i, .scale i { display: block; border-radius: 2px; width: 100%; height: 100%; }
+.scale { gap: 4px; color: var(--muted); font-size: 12px; justify-content: flex-end; }
+.scale i { width: 12px; height: 12px; }
+.wellbeing .legend span:first-child::before { background: #b7653f; }
+.stress { color: #b7653f; }
+.wellbeing .line-chart { height: 182px; }
+
+@media (max-width: 680px) {
+  .legend, .columns small { font-size: 12px; }
+  .legend { gap: 10px; }
+  .reading strong { font-size: 40px; }
+  .skill-list > div, .timeline button { font-size: 14px; }
+  .skill-list > div { grid-template-columns: 5.2em 1fr 1.8em 1.8em; gap: 7px; }
+  .line-chart { margin-inline: 32px 16px; }
+  .grid-line span { right: calc(100% + 7px); }
+  .company-list button { grid-template-columns: 78px 1fr auto; gap: 6px; font-size: 14px; }
+  .heatmap { gap: 2px; grid-template-rows: 22px repeat(5, 13px); }
+  .tooltip { font-size: 12px; }
+}
